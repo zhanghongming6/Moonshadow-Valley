@@ -22,11 +22,19 @@
 #feel{display:flex;flex-wrap:wrap;align-items:center;gap:14px;color:#b0bddb;font-size:12px;margin-top:12px}
 #feel label{display:flex;align-items:center;gap:5px;cursor:pointer}
 #feel input{accent-color:#78efd0}#strength{min-width:38px;margin:0}
+#combat{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:6px 0 9px;color:#b8c7e2;font-size:13px}
+#combat b{color:#ffe19a;letter-spacing:1px}#combat em{font-style:normal;opacity:.68;padding:3px 7px;border:1px solid #454961;border-radius:4px}
+#combat .next{opacity:1;border-color:#ffd488;background:#4d3934}#combat .done{opacity:1;background:#19504a}
+#combat progress{width:50px;height:6px;accent-color:#ffcb66}#event{margin-left:auto;color:#8aefe5}#dodge{padding:5px 10px;min-width:92px}
+#guide{padding:5px 9px;color:#ffdf94}
+.manual{text-align:left;overflow:auto;font-size:14px}.manual table{width:100%;color:#bde6f7;border-collapse:collapse}
+.manual td,.manual th{border-bottom:1px solid #374764;padding:6px 2px}.manual th{color:#ffedbc}
 </style><dialog id="book"></dialog><main><header><div><b>◆ MOONSHADOW VALLEY</b><h1>月影谷 <small>十二月印</small></h1></div><span id="health" style="color:#98ffe0;font-size:14px"></span><button id="retry">重新挑战</button><button id="map">怪物图鉴</button><button id="pause">Ⅱ 暂停</button></header>
 <nav id="jobs"><button data-job="warrior">⚔ 战士 J</button><button data-job="mage">✦ 法师 K</button><button data-job="archer">➶ 弓箭手 L</button><button data-job="assassin">刺客 U</button><button data-job="summoner">召唤师 I</button><button data-job="paladin">圣骑士 O</button><button id="catalog">✧ 特效库 · 244</button></nav>
-<canvas width="480"  height="288" id="view"></canvas>
+<div id="combat"><b id="comboName"></b><em id="link0"></em><em id="link1"></em><em id="link2"></em><progress id="window" max="1" value="0"></progress><output id="hits"></output><output id="event"></output><button id="guide">战斗手册</button><button id="dodge">Shift 翻滚</button></div>
+<canvas width="480"   height="288" id="view"></canvas>
 <nav><button class="spell"><i style="--c:#76ddff">❄</i>1 冰霜新星</button><button class="spell"><i style="--c:#ff9266">✹</i>2 烈焰爆破</button><button class="spell"><i style="--c:#ffe988">ϟ</i>3 雷击</button><small id="hint"></small><output id="timer"></output><span></span><button id="auto" class="on">● 自动战斗</button></nav>
-<footer id="chapter"></footer><footer>WASD 移动　·　1 / 2 / 3 施法　·　点击瞄准　·　蓝环为友军，金环为强化<span>PixelForge　×　PixelArt　×　PixelFX</span></footer><div id="feel"><label>震动强度 <input id="shake" type="range" min="0" max="100" value="60" step="5"><output id="strength"></output></label><label><input type="checkbox" id="calm">减少动态与顿帧</label><label><input type="checkbox" id="dim">弱化技能闪光</label><label><input type="checkbox" id="weather" checked>天气 · <output id="climate"></output></label></div></main>
+<footer id="chapter"></footer><footer>WASD 移动　·　Shift 翻滚　·　1 / 2 / 3 施法　·　点击瞄准　·　蓝环为友军，金环为强化<span>PixelForge　×　PixelArt　×　PixelFX</span></footer><div id="feel"><label>震动强度 <input id="shake" type="range" min="0" max="100" value="60" step="5"><output id="strength"></output></label><label><input type="checkbox" id="calm">减少动态与顿帧</label><label><input type="checkbox" id="dim">弱化技能闪光</label><label><input type="checkbox" id="weather" checked>天气 · <output id="climate"></output></label></div></main>
 <dialog id="library"><header><b>PIXELFX / 244</b><button id="close">返回战斗 ×</button></header>
 <nav><select id="group" aria-label="分类"></select><select id="effect" aria-label="特效"></select><button id="forward">下一个 →</button></nav>
 <canvas id="stage"></canvas><div id="stats"></div><p>仅叠加视觉效果，保留原技能命中与伤害。部分全屏或角色特效以原始尺寸播放。</p>
@@ -50,6 +58,7 @@ function sprite(kind,n,x,y,params,colors){
 @SCENERY@
 @VIEWER@
 @SKILLS@
+@COMBAT@
 @CAMPAIGN@
 @BATTLE@
 </script></html>

@@ -65,7 +65,7 @@ const enemySkills=`萌芽弹跳 leap 44 19 11 420 nature/healing-bloom
 const missiles=new Set(['bolt','fan','fork','radial','seek'])
 function aim(e,r,dx,dy,d){
  const target=['trap','leap'].includes(r.shape)
- const rage=e.kind==='boss'&&e.hp<=e.max/2
+ const rage=e.phase===3
  return {...r,x:target?hero.x:e.x,y:target?hero.y:e.y,dx:dx/d,dy:dy/d,
   angle:Math.atan2(dy,dx),size:r.size*(rage?1.2:1),rage}
 }
@@ -77,7 +77,7 @@ function spread(p){
 }
 function release(e){
  const p=e.pending
- e.pending=null
+ e.pending=null;e.protected=false
  const {shape,size,angle,x,y}=p
  sparkle(p.fx,x,y-6,{light:.7})
  if(missiles.has(shape)){

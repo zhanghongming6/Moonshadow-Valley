@@ -48,6 +48,7 @@ function drawLabels(){
   const y=Math.max(l.interrupt?27:14,l.y-(calm.checked?0:24*(1-(1-age)**3)))
   const pop=calm.checked?0:Math.round(Math.max(0,1-age*4)**2*5)
   c.save();c.globalAlpha=Math.min(1,(1-age)*4)
+  if(l.tag)textAt(l.tag,x,Math.max(10,y-(l.interrupt?27:14)),'#ffb04a',10)
   if(l.interrupt)textAt('打断',x,y-15,'#8effe3',10)
   textAt((l.heal?'+':'-')+l.n,x,y,l.heal?'#89ffbf':l.enemy?'#ffe584':'#ff7586',(l.heavy?14:11)+pop)
   c.restore()

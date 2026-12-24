@@ -1,6 +1,6 @@
 # 月影谷 · 十二月印
 
-单人俯视角像素动作游戏 · v0.4 · 中文桌面浏览器
+单人俯视角像素动作游戏 · v0.5 · 中文桌面浏览器
 
 [下载单文件游戏](https://raw.githubusercontent.com/zhanghongming6/Moonshadow-Valley/main/index.html)（右键另存为 index.html，双击打开） · [游戏开发文档](docs/design.md) · [60 种怪物图集](art/monsters.png)
 
@@ -10,7 +10,15 @@
 
 ![关卡入口](docs/start.jpg)
 
-## v0.4 · 山谷的十二种天气
+## v0.5 · 连招与守印者
+
+按 Shift 沿移动方向翻滚。按高亮技能编号衔接终结技，点「战斗手册」查阅职业顺序、元素反应和暴击规则。金盾出现时先避开守印者的转阶段招式。
+
+![守印者转阶段](docs/boss.jpg)
+
+本轮采用 awesome-gamedev-agent-skills 的 Input Systems、Game AI、Game Feel 和 Web Game Playtest 工作流。职业数值与测试方法见[开发文档](docs/design.md)。
+
+## 山谷的十二种天气
 
 六职业和 60 种怪物重新生成了战斗图集。打开怪物图鉴可对照原画查看五种动作。场景增加随风起伏的植被、桥灯、晶体光晕、投影、雨雪和飘叶。底部「天气」独立开关粒子，「减少动态与顿帧」同时静止环境动画。
 
@@ -40,7 +48,7 @@
 - 特效使用 [PixelFX](https://github.com/patch-gg/pixelfx)，见 [许可](src/LICENSE) 和 [致谢](src/NOTICE.md)。像素生成器来自 [Pixel Forge](https://github.com/KodoRe/pixel-forge)（MIT，KodoRe，许可条款见 src/LICENSE）。怪物图集取自项目提供的 Moonshadow Valley 美术设定包，素材权利归原权利人。
 
 
-### v0.4 美术重建与检查
+### 重建与检查
 
 在仓库根目录使用 Python 3.9+、Pillow 10+、Node.js、Playwright 和 Edge。按顺序运行以下命令。无需重新生成图片即可直接打开已提交的 index.html。
 
@@ -51,6 +59,7 @@ python tests/frames.py
 python build.py
 node tests/scenery.cjs
 node tests/skills.cjs
+node tests/combat.cjs
 node tests/feel.cjs
 node tests/play.cjs
 node tests/live.cjs

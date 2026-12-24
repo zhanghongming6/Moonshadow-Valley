@@ -4,7 +4,7 @@ const spells=[
  {fx:FX.fire,r:42,dmg:44,delay:.06,color:'#ffac63'},
  {fx:FX.storm,r:35,dmg:72,delay:.76,color:'#ecd3ff'}
 ]
-let hero,enemies,shots,labels,over,ready,step
+let hero,enemies,shots,labels,over,ready
 const effects=FX.effects
 const jobs={
  assassin:{name:'赤巾刺客',speed:137,skills:[
@@ -43,7 +43,7 @@ function selectJob(id){
  if(over||!jobs[id]||job===id&&hero)return
  const changed=job!==id
  job=id
- if(changed)mode=0
+ if(changed){mode=0;chain={progress:0,end:0}}
  if(hero&&hero.hp&&!over&&changed){
   hero.kind=id;hero.attack=-5;hero.travel=0
   swingFX=[];shots=shots.filter(p=>p.when<=t)
@@ -96,7 +96,7 @@ function conjure(q){
 function alliedHit(a,victim){
  if(!victim.hp)return
  const dx=victim.x-a.x,dy=victim.y-a.y,d=Math.hypot(dx,dy)||1
- damage(victim,a.power+(t<empowered?10:0),{dx:dx/d,dy:dy/d})
+ damage(victim,a.power+(t<empowered?10:0),{element:a.kind==='eye'?'冰':'火',dx:dx/d,dy:dy/d})
  sparkle(a.kind==='eye'?'impacts/bullet-impact':'impacts/hit-spark',victim.x,victim.y-9)
 }
 function allyTick(dt){
@@ -165,7 +165,7 @@ function specialAttack(q){
    const x=e.x-hero.x,y=e.y-hero.y,d=Math.hypot(x,y)
    if(!e.hp||d>[45,34,60][i]||!clear(hero.x,hero.y,e.x,e.y)||(!i&&x*dx+y*dy<0))continue
    damage(e,skill[3],q)
-   if(i===2)e.slow=t+2
+   if(i===2&&!e.protected)e.slow=Math.max(e.slow,t+2)
    sparkle(i===2?'shadow/curse':'impacts/crit-hit',e.x,e.y-4,{light:.48})
   }
   return
@@ -198,6 +198,7 @@ function queueWeapon(i,a,b,skill){
  swingFX.push({job,i,skill,dx,dy,a,b,x:hero.x,y:hero.y,time:t+releaseAt[job],bonus:extra[job+i]})
 }
 function launch(q){
+ linkSkill(q)
  const {i,skill,dx,dy}=q
  if(['assassin','paladin','summoner'].includes(q.job))return specialAttack(q)
  if(q.job==='archer'){
@@ -307,8 +308,8 @@ function actor(x,y,max,size,speed,kind="mage"){
  return {kind,x,y,dx:speed?-1:1,dy:0,max,hp:max,size,speed,dir:speed?4:0,travel:0,walk:false,hurt:-5,death:-5,attack:-5,cool:0,slow:0}
 }
 function start(){
- resetFeedback()
- t=0;next=3.2;ready=0;over=null;step=0;paused=false
+ resetFeedback();resetCombat()
+ t=0;next=3.2;ready=0;over=null;paused=false
  hero=actor(98,152,150+growth.life*25,40,0,job)
  place(hero);arrows=[];visuals=[];swingFX=[];allies=[];orbs=[];ward=0;empowered=0
  enemies=wave(false)
@@ -316,7 +317,7 @@ function start(){
  buttons.forEach((el,j)=>el.classList.toggle('on',mode===j))
 }
 function cast(i,a,b){
- if(over||paused||!hero.hp||t<ready||t-hero.hurt<.15)return
+ if(over||paused||rolling()||!hero.hp||t<ready||t-hero.hurt<.15)return
  const live=enemies.filter(e=>e.hp).sort((a,b)=>Math.hypot(a.x-hero.x,a.y-hero.y)-Math.hypot(b.x-hero.x,b.y-hero.y))
  if(!live.length)return
  if(a===undefined){
@@ -336,15 +337,25 @@ function cast(i,a,b){
  if(job!=='mage'){queueWeapon(i,a,b,jobs[job].skills[i]);return}
  const skill=spells[i]
  const [ox,oy]=sheet.castOffsets[hero.dir]
- shots.push({a,b,bonus:extra[job+i],dx:hero.dx,dy:hero.dy,x:hero.x+ox,y:hero.y+oy,skill,when:t+.24,hit:false})
+ shots.push({job,i,a,b,bonus:extra[job+i],dx:hero.dx,dy:hero.dy,x:hero.x+ox,y:hero.y+oy,skill,when:t+.24,hit:false})
 }
 function damage(e,n,source){
- if(e!==hero)n=Math.round(n*(1+growth.power*.12))
- if(!e.hp)return
+ if(!e.hp||e.protected||(e===hero&&t-roll.start<.2))return
+ let tag='',phaseChange=false
+ if(e!==hero){
+  const result=hitPower(e,n,source)
+  n=result.value;tag=result.tag
+  if(e.phase&&e.phase<3){
+   const floor=Math.ceil(e.max*(3-e.phase)/3)
+   if(e.hp-n<=floor){phaseChange=true;n=e.hp-floor}
+  }
+ }
  if(e===hero&&t<ward){n=Math.round(n*.4);sparkle('impacts/shield-block',e.x,e.y)}
  const interrupt=!!e.pending&&n<e.hp
  e.hp=Math.max(0,e.hp-n);e.hurt=t;e.attack=-5;moveBy(e,source.dx*7,source.dy*7);e.pending=false
  impact(e,n,interrupt)
+ labels.at(-1).tag=tag
+ if(phaseChange)transitionBoss(e)
  if(e===hero){swingFX=[];shots=shots.filter(p=>p.when<=t)}
  if(!e.hp){e.death=t;sparkle('spawn/soul-rise',e.x,e.y)}
 }
@@ -362,7 +373,7 @@ function strike(x,y,n){
 function enemyTurn(e,dt){
  e.walk=false
  if(!e.hp||!hero.hp||t-e.hurt<.28)return
- const r=enemySkills[e.mob],age=t-e.attack
+ const r=bossSkill(e),age=t-e.attack
  if(e.pending&&age>=r.windup)release(e)
  if(age<r.windup+.23)return
  const dx=hero.x-e.x,dy=hero.y-e.y,d=Math.hypot(dx,dy)||1
@@ -374,9 +385,10 @@ function enemyTurn(e,dt){
   e.walk=true;moveBy(e,-dx/d*dt*31,-dy/d*dt*31)
  }
  if(t<e.cool)return
- const rage=e.kind==='boss'&&e.hp<=e.max/2
+ const rage=e.phase===3
  e.attack=t;e.cool=t+roles[e.kind].cool*(rage?.8:1)
  e.pending=aim(e,r,dx,dy,d)
+ if(e.phase>1)e.alternate=!e.alternate
 }
 function flight(dt){
  bursts=bursts.filter(b=>t-b.start<.48)
@@ -438,17 +450,18 @@ function update(dt){
  t+=dt
  weaponTick(dt)
  if(over){for(const p of shots)p.fx?.update(dt);shots=shots.filter(p=>p.fx&&!p.fx.done());if(t-over.time>.82)settle();return}
- if(automatic&&t>=next){
+ if(automatic&&!rolling()&&t>=next){
   const canHit=job==='mage'||job==='summoner'||enemies.some(e=>e.hp&&Math.hypot(e.x-hero.x,e.y-hero.y)<(meleeJob()?42:198)&&clear(hero.x,hero.y,e.x,e.y))
   if(canHit&&(job==='mage'||(t>=ready&&t-hero.hurt>=.15))){
-   const slot=job==='summoner'?(!allies.some(a=>a.kind==='beast')?0:!allies.some(a=>a.kind==='eye')?1:2):step++%3
+   const slot=Number(arts[job].keys[t<chain.end?chain.progress:0])-1
    cast(slot);next=t+(job==='mage'?1.32:.97)
   }
  }
  const [mx,my]=automatic?job!=='mage'?[0,0]:[t>.7&&t<1.9?1:0,t>.7&&t<1.9?-1:0]:input()
  hero.walk=!!(hero.hp&&(mx||my)&&t-hero.attack>sheet.clips[hero.kind].attack.seconds-.01&&t-hero.hurt>.25)
  const before=[hero,...enemies].map(e=>[e.x,e.y])
- if(automatic&&job!=='mage')autoApproach(dt)
+ if(t-dt-roll.start<.28){hero.walk=true;advanceRoll(dt)}
+ else if(automatic&&job!=='mage')autoApproach(dt)
  else if(hero.walk){
   turn(hero,mx,my)
   const speed=dt*(automatic?46:jobs[job].speed)/Math.hypot(mx,my)
@@ -457,14 +470,14 @@ function update(dt){
  route()
  for(const p of shots){
   if(t<p.when)continue
-  if(!p.fx){p.fx=FX.createFx(p.skill.fx,{x:p.a,y:p.b,seed:seed+Math.floor(t*100)});if(p.bonus)sparkle(p.bonus,p.a,p.b)}
+  if(!p.fx){linkSkill(p);p.fx=FX.createFx(p.skill.fx,{x:p.a,y:p.b,seed:seed+Math.floor(t*100)});if(p.bonus)sparkle(p.bonus,p.a,p.b)}
   p.fx.update(dt)
   if(!p.hit&&t>=p.when+p.skill.delay){
    p.hit=true
    for(const e of enemies){
     if(e.hp&&Math.hypot(e.x-p.a,e.y-p.b)<=p.skill.r+e.size*.25){
      damage(e,p.skill.dmg,p)
-     if(p.skill===spells[0])e.slow=t+1.5
+     if(p.skill===spells[0]&&!e.protected)e.slow=Math.max(e.slow,t+1.5)
     }
    }
   }
@@ -508,6 +521,8 @@ function drawActor(e){
  const scale=e.kind==='boss'?1.1:e===hero?1:e.size/37,x=Math.round(e.x),y=Math.round(e.y)
  if(!dead)oval(x,y,Math.round(e.size*.4),4,'#100f2866')
  c.save()
+ if(e===hero&&rolling())rollPose(x,y)
+ if(e.protected)ring(x,y-18,32,'#ffe687','#ffce572a')
  if(e.friendly)ring(x,y,13,t<empowered?'#ffe773':'#83f4ff','#46c7ff33')
  if(e.friendly)c.filter=e.kind==='beast'?'hue-rotate(-105deg)':'hue-rotate(55deg)'
  else if(e.slow>t)c.filter='hue-rotate(-75deg)'
@@ -523,12 +538,14 @@ function drawActor(e){
  const w=e.size-3,top=Math.max(3,y-(e===hero?64:e.kind==='boss'?60:e.size+10))
  box(x-w/2-1,top-1,w+2,5,ink.k);box(x-w/2,top,w,3,'#49364d')
  box(x-w/2,top,Math.ceil(w*e.hp/e.max),3,e===hero?'#60f6bc':roles[e.kind].color)
- if(e.pending)textAt('!',x,top-2,'#ffdd66',12)
+ if(e.markUntil>t)textAt(e.element,x+w/2+7,top+4,colors[e.element],9)
+ if(e.phase)for(const k of [1,2])box(x-w/2+w*k/3,top,1,3,ink.k)
 }
 function textAt(msg,x,y,color,size=9){
  c.font='bold '+size+'px monospace';c.textAlign='center';c.fillStyle=ink.k;c.fillText(msg,x+1,y+1);c.fillStyle=color;c.fillText(msg,x,y)
 }
 function paint(){
+ updateCombatHud()
  const rest=Math.max(0,ready-t)
  $('timer').textContent=rest>0?rest.toFixed(1)+' s':'就绪'
  ground()
@@ -580,6 +597,7 @@ $('retry').onclick=()=>{auto(false);start()}
 v.onclick=e=>manual(mode,Math.round(e.offsetX*W/v.clientWidth),Math.round(e.offsetY*H/v.clientHeight))
 onkeydown=e=>{
  if(library.open||book.open)return
+ if(e.key==='Shift'){if(!e.repeat)dodge();return}
  const id={KeyJ:'warrior',KeyK:'mage',KeyL:'archer',KeyU:'assassin',KeyI:'summoner',KeyO:'paladin'}[e.code]
  if(id){selectJob(id);return}
  const key=e.key.length===1?e.key.toLowerCase():e.key

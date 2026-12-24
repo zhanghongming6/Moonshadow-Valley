@@ -33,6 +33,7 @@ function wave(boss){
   const [x,y]=boss?[392,148]:[[325,84],[412,112],[393,219],[310,204]][j]
   const eye=ranged.has(mob)
   const e=boss?actor(x,y,155+chapter*20,56,29,'boss'):actor(x,y,(eye?42:53)+chapter*5,eye?36:32,eye?39:46,eye?'eye':'beast')
+  if(boss)e.phase=1
   e.mob=mob;place(e);return e
  })
 }
@@ -80,7 +81,7 @@ function gallery(page,back=()=>book.close()){
 }
 function settle(){
  if(over.win&&enemies[0].kind!=='boss'){
-  resetFeedback();over=null;enemies=wave(true);bolts=[];shots=[];arrows=[]
+  resetFeedback();resetCombat();over=null;enemies=wave(true);bolts=[];shots=[];arrows=[]
   hero.hp=Math.min(hero.max,hero.hp+35);return
  }
  function replay(){book.close();enter()}
