@@ -357,35 +357,12 @@ function strike(x,y,n){
  const d=Math.hypot(x,y)||1
  damage(hero,n,{dx:x/d,dy:y/d})
 }
-function release(e){
- const p=e.pending,r=roles[e.kind]
- e.pending=null
- if(e.kind==='eye'){
-  bolts.push({x:e.x,y:e.y,vx:p.dx*111,vy:p.dy*111,born:t})
- }else if(e.kind==='boss'){
-  if([49,50,53,55,56,59].includes(e.mob)){
-   const angle=Math.atan2(p.dy,p.dx)
-   for(const offset of [-.65,0,.65]){
-    bolts.push({x:e.x,y:e.y,vx:111*Math.cos(angle+offset),vy:111*Math.sin(angle+offset),born:t})
-   }
-  }
-  bursts.push({...p,kind:'boss',start:t})
-  sparkle('impacts/heavy-landing',p.x,p.y,{light:.55})
-  const dx=hero.x-p.x,dy=hero.y-p.y
-  if(Math.hypot(dx,dy)<=p.radius)strike(dx,dy,r.damage)
- }else{
-  const dx=hero.x-e.x,dy=hero.y-e.y
-  bursts.push({...p,kind:'beast',start:t})
-  sparkle('impacts/hit-spark',p.x,p.y-12,{light:.5})
-  if(Math.hypot(dx,dy)<=r.reach+7&&dx*e.dx+dy*e.dy>=0&&clear(e.x,e.y,hero.x,hero.y))strike(dx,dy,r.damage)
- }
-}
 function enemyTurn(e,dt){
  e.walk=false
  if(!e.hp||!hero.hp||t-e.hurt<.28)return
- const r=roles[e.kind],age=t-e.attack
+ const r=enemySkills[e.mob],age=t-e.attack
  if(e.pending&&age>=r.windup)release(e)
- if(age<sheet.clips[e.kind].attack.seconds)return
+ if(age<r.windup+.23)return
  const dx=hero.x-e.x,dy=hero.y-e.y,d=Math.hypot(dx,dy)||1
  if(d>r.reach||!clear(e.x,e.y,hero.x,hero.y)){
   e.walk=true;chase(e,dt);return
@@ -396,19 +373,23 @@ function enemyTurn(e,dt){
  }
  if(t<e.cool)return
  const rage=e.kind==='boss'&&e.hp<=e.max/2
- const offset=e.kind==='boss'?18:Math.min(22,d)
- e.attack=t;e.cool=t+r.cool*(rage?.8:1)
- e.pending={x:e.x+dx/d*offset,y:e.y+dy/d*offset,dx:dx/d,dy:dy/d,radius:rage?54:40}
+ e.attack=t;e.cool=t+roles[e.kind].cool*(rage?.8:1)
+ e.pending=aim(e,r,dx,dy,d)
 }
 function flight(dt){
  bursts=bursts.filter(b=>t-b.start<.48)
  bolts=bolts.filter(b=>{
+  if(b.skill.shape==='seek'&&t-b.born<.8){
+   const a=Math.atan2(hero.y-b.y,hero.x-b.x)
+   b.vx+=(Math.cos(a)*b.skill.size-b.vx)*dt*3
+   b.vy+=(Math.sin(a)*b.skill.size-b.vy)*dt*3
+  }
   const x=b.x+b.vx*dt,y=b.y+b.vy*dt
   const blocked=!clear(b.x,b.y,x,y)
   if(!blocked){b.x=x;b.y=y}
   const hit=!blocked&&Math.hypot(x-hero.x,y-hero.y)<12
-  if(hit){strike(b.vx,b.vy,roles.eye.damage);sparkle('impacts/bullet-impact',b.x,b.y-12,{light:.65})}
-  if(hit||blocked||t-b.born>1.65){
+  if(hit){strike(b.vx,b.vy,b.skill.damage);sparkle('impacts/bullet-impact',b.x,b.y-12,{light:.65})}
+  if(hit||blocked||t-b.born>2.25){
    bursts.push({x:b.x,y:b.y,kind:'eye',start:t});return false
   }
   return true
@@ -418,24 +399,6 @@ function ring(x,y,r,color,fill){
  c.beginPath();c.arc(x,y,r,0,Math.PI*2)
  if(fill){c.fillStyle=fill;c.fill()}
  c.strokeStyle=color;c.stroke()
-}
-function warnings(){
- for(const e of enemies){
-  const p=e.pending
-  if(!p)continue
-  const a=(t-e.attack)/roles[e.kind].windup
-  if(e.kind==='boss'){
-   ring(p.x,p.y,p.radius,'#ff854d','#f43a2444')
-   ring(p.x,p.y,a*p.radius,'#ffe279')
-   for(let j=0;j<12;j++)box(p.x+Math.cos(j*Math.PI/6)*p.radius-1,p.y+Math.sin(j*Math.PI/6)*p.radius-1,3,3,'#ffdd65')
-  }else if(e.kind==='eye'){
-   for(let n=12;n<135;n+=6){
-    const x=e.x+p.dx*n,y=e.y+p.dy*n
-    if(!free(x,y))break
-    box(x,y,2,1,'#a4ffbc')
-   }
-  }else ring(p.x,p.y,12,'#ff94d2','#e91c6a40')
- }
 }
 function enemyEffects(){
  for(const b of bolts){
@@ -530,7 +493,9 @@ function currentFrame(e){
  let clip=clips.idle,phase=(t/clip.seconds+e.size*.17)%1
  if(!e.hp){clip=clips.death;phase=(t-e.death)/clip.seconds}
  else if(t-e.hurt<clips.hurt.seconds&&e.hurt>e.attack){clip=clips.hurt;phase=(t-e.hurt)/clip.seconds}
- else if(t-e.attack<clips.attack.seconds){clip=clips.attack;phase=(t-e.attack)/clip.seconds}
+ else if(t-e.attack<(e.mob==null?clips.attack.seconds:enemySkills[e.mob].windup+.23)){
+  clip=clips.attack;phase=(t-e.attack)/(e.mob==null?clip.seconds:enemySkills[e.mob].windup+.23)
+ }
  else if(e.walk){clip=clips.move;phase=(e.travel/(player?34:25))%1}
  return [clip.column+Math.min(clip.count-1,Math.floor(phase*clip.count)),clip.row+e.dir]
 }
@@ -666,6 +631,8 @@ document.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>selectJob(b.dat
 selectJob(job)
 
 
-atlas.onload=()=>{portraits();enter();paint();home();loop(0)}
+
 atlas.src='data:image/png;base64,@ATLAS@'
 
+
+Promise.all([atlas,monsters,...rigs].map(img=>img.decode())).then(()=>{portraits();enter();paint();home();loop(0)})
