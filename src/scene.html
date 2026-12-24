@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>月影谷 · Pixel Game Kit</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#222546,#0b0d19 78%);min-height:100vh;color:#eeefff;font:15px system-ui;display:grid;place-items:center}main{width:min(94vw,1060px,135vh);padding:24px 0}header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{margin-bottom:18px}b,small{font:bold 13px monospace;letter-spacing:2px;color:#85f9db}h1{margin:4px 0;font-size:30px}span{margin-left:auto}button{background:#222640;border:1px solid #42496c;color:#dedff9;border-radius:7px;padding:12px 17px;font-weight:bold;cursor:pointer}button:hover,button.on{color:#98ffe0;border-color:#79edd1;background:#193a41}canvas{width:100%;display:block;image-rendering:pixelated;cursor:crosshair;border-radius:8px;outline:2px solid #464c78}nav{margin:20px 0}footer{color:#999fbe;font-size:13px}i{font-style:normal;color:var(--c);margin-right:9px} @media(max-width:650px){button{padding:9px}nav{gap:5px}footer span{margin:0}h1{font-size:23px}}
+#jobs{margin:0 0 14px;gap:8px}#jobs button{padding:9px 14px}#jobs #catalog{margin-left:auto;color:#ffdf94}#hint{font-size:13px}dialog{border-radius:14px;background:#141930;color:white;border:1px solid #435378;width:min(600px,94vw);padding:20px}dialog::backdrop{background:#060816cc}dialog header{justify-content:space-between}select{min-width:0;flex:1;background:#222944;color:white;border:1px solid #445575;border-radius:6px;padding:10px}#stage{object-fit:contain;cursor:default;height:32vh;background:#0b0e1b}#stats{font:14px monospace;color:#94eddd;margin-top:18px}dialog nav{margin:12px 0}main{width:min(94vw,1060px,113vh);padding:12px 0}header{margin-bottom:10px}nav{margin:12px 0}button{padding:10px 14px}button:hover{filter:brightness(1.15)}#jobs .on{box-shadow:inset 0 -2px #62e3c6}
+#jobs [data-job]{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 4px}#jobs canvas{width:38px;height:38px;outline:none;cursor:pointer}#timer{font:12px monospace;color:#91e5cd}#hint{letter-spacing:0;font:13px system-ui}
+@media(max-width:660px){#jobs [data-job]{padding:4px;font-size:12px;gap:2px}#jobs canvas{width:26px;height:26px}#jobs #catalog{font-size:12px;padding:7px}nav,footer{gap:6px}main{width:96vw}}
+#jobs{gap:6px}#jobs [data-job]{padding:3px 9px 3px 3px;gap:3px}#jobs canvas{width:34px;height:34px}#hint{font-size:12px}#health{white-space:nowrap}
+@media(max-width:900px){#jobs{display:grid;grid-template-columns:repeat(3,1fr)}#jobs #catalog{grid-column:1/-1;width:100%}#jobs button{justify-content:center}}
+
+#chapter{color:#ffdf9c;margin:8px 0}
+#book{width:min(780px,94vw);text-align:center;background:radial-gradient(ellipse at top,#28365a,#101328 82%);border:1px solid #998258;padding:28px;color:#ffe4a3}
+#book::backdrop{background:#06091bbf;backdrop-filter:blur(4px)}
+#book p{color:#ced9f5;line-height:1.8}
+#book h2{font: bold 32px serif;letter-spacing:5px;margin:10px}
+#book button{margin:5px;padding:11px 19px}
+#book .primary{background:#ffda8d;color:#281934;font-weight:bold}
+#book figure{margin:6px;display:inline-grid;justify-items:center;font-size:13px;color:#bfcee6}
+#book i{display:block;width:88px;height:88px;background-size:1000% 600%;background-image:url(data:image/png;base64,@MOBS@)}
+#book .lord i{width:124px;height:124px}
+#book .lord{color:#ffdc8f}
+#book section{display:flex;justify-content:center;align-items:end;flex-wrap:wrap;margin:16px auto}
+</style><dialog id="book"></dialog><main><header><div><b>◆ MOONSHADOW VALLEY</b><h1>月影谷 <small>十二月印</small></h1></div><span id="health" style="color:#98ffe0;font-size:14px"></span><button id="retry">重新挑战</button><button id="map">怪物图鉴</button><button id="pause">Ⅱ 暂停</button></header>
+<nav id="jobs"><button data-job="warrior">⚔ 战士 J</button><button data-job="mage">✦ 法师 K</button><button data-job="archer">➶ 弓箭手 L</button><button data-job="assassin">刺客 U</button><button data-job="summoner">召唤师 I</button><button data-job="paladin">圣骑士 O</button><button id="catalog">✧ 特效库 · 244</button></nav>
+<canvas width="480"  height="288" id="view"></canvas>
+<nav><button class="spell"><i style="--c:#76ddff">❄</i>1 冰霜新星</button><button class="spell"><i style="--c:#ff9266">✹</i>2 烈焰爆破</button><button class="spell"><i style="--c:#ffe988">ϟ</i>3 雷击</button><small id="hint"></small><output id="timer"></output><span></span><button id="auto" class="on">● 自动战斗</button></nav>
+<footer id="chapter"></footer><footer>WASD 移动　·　1 / 2 / 3 施法　·　点击瞄准　·　蓝环为友军，金环为强化<span>PixelForge　×　PixelArt　×　PixelFX</span></footer></main>
+<dialog id="library"><header><b>PIXELFX / 244</b><button id="close">返回战斗 ×</button></header>
+<nav><select id="group" aria-label="分类"></select><select id="effect" aria-label="特效"></select><button id="forward">下一个 →</button></nav>
+<canvas id="stage"></canvas><div id="stats"></div><p>仅叠加视觉效果，保留原技能命中与伤害。部分全屏或角色特效以原始尺寸播放。</p>
+<nav><button class="on" id="equip"></button><button id="restore">恢复默认</button></nav></dialog>
+<!-- @LICENSE@
+@NOTICE@
+PixelForge MIT KodoRe -->
+<script>@FORGE@</script><script>@FX@</script><script>
+const $=id=>document.getElementById(id),v=$('view'),c=v.getContext('2d',{willReadFrequently:true}),W=v.width,H=v.height
+c.imageSmoothingEnabled=false
+let seed=@SEED@,s,t=0,mode=0,automatic=true,paused=false,next,bg
+const keys=new Set(),rnd=n=>Math.floor(((s=Math.imul(1664525,s)+1013904223>>>0)/4294967296)*n)
+function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
+function oval(x,y,w,h,col){for(let j=-h;j<=h;j++){let a=Math.round(w*Math.sqrt(1-j*j/h/h));box(x-a,y+j,a*2+1,1,col)}}
+function sprite(kind,n,x,y,params,colors){
+ const {grid,palette}=PixelForge.generate(kind,n,null,params)
+ grid.forEach((z,i)=>{if(z)box(x+i%n,y+Math.floor(i/n),1,1,(colors||palette)[z])})
+}
+@TERRAIN@
+@CAMPAIGN@
+@BATTLE@
+</script></html>
