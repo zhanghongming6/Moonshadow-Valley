@@ -84,11 +84,12 @@ function conjure(q){
  const kind=q.i===0?'beast':'eye'
  let ally=allies.find(a=>a.kind===kind)
  if(!ally){
-  ally=actor(hero.x,hero.y,1,kind==='eye'?30:28,78,kind)
+  ally=actor(hero.x,hero.y,kind==='eye'?52:86,kind==='eye'?30:28,78,kind)
   ally.friendly=true
   moveBy(ally,-q.dy*(q.i?18:-18),q.dx*(q.i?18:-18))
   allies.push(ally)
  }
+ ally.hp=Math.min(ally.max,ally.hp+18)
  ally.expires=t+16;ally.power=q.skill[3]
  sparkle(q.skill[1],ally.x,ally.y,{light:.65})
  sparkle('holy/feather-burst',ally.x,ally.y,{light:.45})
@@ -96,7 +97,7 @@ function conjure(q){
 function alliedHit(a,victim){
  if(!victim.hp)return
  const dx=victim.x-a.x,dy=victim.y-a.y,d=Math.hypot(dx,dy)||1
- damage(victim,a.power+(t<empowered?10:0),{element:a.kind==='eye'?'冰':'火',dx:dx/d,dy:dy/d})
+ damage(victim,a.power+(t<empowered?10:0),{attacker:a,element:a.kind==='eye'?'冰':'火',dx:dx/d,dy:dy/d})
  sparkle(a.kind==='eye'?'impacts/bullet-impact':'impacts/hit-spark',victim.x,victim.y-9)
 }
 function allyTick(dt){
@@ -106,6 +107,7 @@ function allyTick(dt){
  })
  for(const a of allies){
   a.walk=false
+  if(t-a.hurt<.24&&!a.target)continue
   const melee=a.kind==='beast'
   if(a.target&&t-a.attack>=roles[a.kind].windup){
    const e=a.target;a.target=null
@@ -309,7 +311,7 @@ function actor(x,y,max,size,speed,kind="mage"){
 }
 function start(){
  resetFeedback();resetCombat()
- t=0;next=3.2;ready=0;over=null;paused=false
+ t=0;next=.55;ready=0;over=null;paused=false
  hero=actor(98,152,150+growth.life*25,40,0,job)
  place(hero);arrows=[];visuals=[];swingFX=[];allies=[];orbs=[];ward=0;empowered=0
  enemies=wave(false)
@@ -351,6 +353,7 @@ function damage(e,n,source){
   }
  }
  if(e===hero&&t<ward){n=Math.round(n*.4);sparkle('impacts/shield-block',e.x,e.y)}
+ if(e!==hero)addThreat(e,source.attacker||hero,Math.min(n,e.hp))
  const interrupt=!!e.pending&&n<e.hp
  e.hp=Math.max(0,e.hp-n);e.hurt=t;e.attack=-5;moveBy(e,source.dx*7,source.dy*7);e.pending=false
  impact(e,n,interrupt)
@@ -365,44 +368,33 @@ const roles={
  boss:{reach:55,windup:.88,cool:2.9,damage:28,color:'#ff954a'}
 }
 let bolts,bursts
-function strike(x,y,n){
- if(!hero.hp||t-hero.hurt<.48)return
+function strike(x,y,n,victim=hero){
+ if(!validTarget(victim)||t-victim.hurt<.48)return
  const d=Math.hypot(x,y)||1
- damage(hero,n,{dx:x/d,dy:y/d})
-}
-function enemyTurn(e,dt){
- e.walk=false
- if(!e.hp||!hero.hp||t-e.hurt<.28)return
- const r=bossSkill(e),age=t-e.attack
- if(e.pending&&age>=r.windup)release(e)
- if(age<r.windup+.23)return
- const dx=hero.x-e.x,dy=hero.y-e.y,d=Math.hypot(dx,dy)||1
- if(d>r.reach||!clear(e.x,e.y,hero.x,hero.y)){
-  e.walk=true;chase(e,dt);return
+ if(victim===hero){damage(hero,n,{dx:x/d,dy:y/d});return}
+ victim.hp=Math.max(0,victim.hp-n);victim.hurt=t
+ if(n>=20){victim.attack=-5;victim.target=null}
+ moveBy(victim,x/d*4,y/d*4)
+ labels.push({x:victim.x,y:victim.y-victim.size-10,n,time:t})
+ if(!victim.hp){
+  sparkle('spawn/poof',victim.x,victim.y)
+  allies=allies.filter(a=>a!==victim)
  }
- turn(e,dx,dy)
- if(e.kind==='eye'&&d<68&&t<e.cool){
-  e.walk=true;moveBy(e,-dx/d*dt*31,-dy/d*dt*31)
- }
- if(t<e.cool)return
- const rage=e.phase===3
- e.attack=t;e.cool=t+roles[e.kind].cool*(rage?.8:1)
- e.pending=aim(e,r,dx,dy,d)
- if(e.phase>1)e.alternate=!e.alternate
 }
 function flight(dt){
  bursts=bursts.filter(b=>t-b.start<.48)
  bolts=bolts.filter(b=>{
-  if(b.skill.shape==='seek'&&t-b.born<.8){
-   const a=Math.atan2(hero.y-b.y,hero.x-b.x)
+  const target=b.skill.victim
+  if(b.skill.shape==='seek'&&t-b.born<.8&&validTarget(target)){
+   const a=Math.atan2(target.y-b.y,target.x-b.x)
    b.vx+=(Math.cos(a)*b.skill.size-b.vx)*dt*3
    b.vy+=(Math.sin(a)*b.skill.size-b.vy)*dt*3
   }
   const x=b.x+b.vx*dt,y=b.y+b.vy*dt
   const blocked=!clear(b.x,b.y,x,y)
   if(!blocked){b.x=x;b.y=y}
-  const hit=!blocked&&Math.hypot(x-hero.x,y-hero.y)<12
-  if(hit){strike(b.vx,b.vy,b.skill.damage);sparkle('impacts/bullet-impact',b.x,b.y-12,{light:.65})}
+  const hit=!blocked&&[hero,...allies].find(u=>validTarget(u)&&Math.hypot(x-u.x,y-u.y)<12)
+  if(hit){strike(b.vx,b.vy,b.skill.damage,hit);sparkle('impacts/bullet-impact',b.x,b.y-12,{light:.65})}
   if(hit||blocked||t-b.born>2.25){
    bursts.push({x:b.x,y:b.y,kind:'eye',start:t});return false
   }
@@ -508,7 +500,7 @@ function currentFrame(e){
  let clip=clips.idle,phase=(t/clip.seconds+e.size*.17)%1
  if(!e.hp){clip=clips.death;phase=(t-e.death)/clip.seconds}
  else if(t-e.hurt<clips.hurt.seconds&&e.hurt>e.attack){clip=clips.hurt;phase=(t-e.hurt)/clip.seconds}
- else if(t-e.attack<(e.mob==null?clips.attack.seconds:enemySkills[e.mob].windup+.23)){
+ else if(t-e.attack<(e.mob==null?clips.attack.seconds:(e.castWindup||enemySkills[e.mob].windup)+.23)){
   clip=clips.attack;phase=(t-e.attack)/(e.mob==null?clip.seconds:enemySkills[e.mob].windup+.23)
  }
  else if(e.walk){clip=clips.move;phase=(e.travel/(player?34:25))%1}
@@ -522,6 +514,7 @@ function drawActor(e){
  if(!dead)oval(x,y,Math.round(e.size*.4),4,'#100f2866')
  c.save()
  if(e===hero&&rolling())rollPose(x,y)
+ if(e.mind?.holdUntil>t)c.globalAlpha=.46
  if(e.protected)ring(x,y-18,32,'#ffe687','#ffce572a')
  if(e.friendly)ring(x,y,13,t<empowered?'#ffe773':'#83f4ff','#46c7ff33')
  if(e.friendly)c.filter=e.kind==='beast'?'hue-rotate(-105deg)':'hue-rotate(55deg)'
@@ -531,7 +524,8 @@ function drawActor(e){
  c.restore()
  if(dead)return
  if(e.friendly){
-  box(x-11,y-e.size-6,22,3,ink.k)
+  box(x-11,y-e.size-10,22,7,ink.k)
+  box(x-10,y-e.size-9,Math.ceil(e.hp*20/e.max),2,'#73eaff')
   box(x-10,y-e.size-5,Math.ceil((e.expires-t)*20/16),1,t<empowered?'#ffe68d':'#64eeff')
   return
  }
@@ -574,7 +568,7 @@ function paint(){
   }
   c.putImageData(img,0,0)
  }
- if(!over)enemyEffects()
+ if(!over){enemyEffects();tacticOverlay()}
  drawLabels()
  if(!over)drawWindups()
 

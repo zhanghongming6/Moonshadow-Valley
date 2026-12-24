@@ -63,10 +63,15 @@ const enemySkills=`萌芽弹跳 leap 44 19 11 420 nature/healing-bloom
  return {name,shape,reach:+reach,size:+size,damage:+damage,windup:ms/1000,fx}
 })
 const missiles=new Set(['bolt','fan','fork','radial','seek'])
-function aim(e,r,dx,dy,d){
+function aim(e,r,dx,dy,d,victim=hero){
  const target=['trap','leap'].includes(r.shape)
  const rage=e.phase===3
- return {...r,x:target?hero.x:e.x,y:target?hero.y:e.y,dx:dx/d,dy:dy/d,
+ let x=target?victim.x:e.x,y=target?victim.y:e.y
+ if(target&&e.mind?.plan.role==='封路'&&victim.walk){
+  const a=x+victim.dx*16,b=y+victim.dy*16
+  if(clear(e.x,e.y,a,b)){x=a;y=b}
+ }
+ return {...r,victim,x,y,dx:dx/d,dy:dy/d,
   angle:Math.atan2(dy,dx),size:r.size*(rage?1.2:1),rage}
 }
 function spread(p){
@@ -87,20 +92,21 @@ function release(e){
   }
   return
  }
- const dx=hero.x-x,dy=hero.y-y,d=Math.hypot(dx,dy)
- const front=dx*p.dx+dy*p.dy,side=Math.abs(dx*p.dy-dy*p.dx)
- let hit=d<=size
- if(shape==='cone')hit=hit&&front>=d*.45
- if(shape==='cross')hit=Math.min(Math.abs(dx),Math.abs(dy))<=10&&Math.max(Math.abs(dx),Math.abs(dy))<=size
- if(shape==='dash'){
-  moveBy(e,p.dx*p.reach,p.dy*p.reach)
-  hit=front>=0&&front<=p.reach+7&&side<=size
- }
+ if(shape==='dash')moveBy(e,p.dx*p.reach,p.dy*p.reach)
  if(shape==='leap')moveBy(e,x-e.x,y-e.y)
- if(!hit||!clear(x,y,hero.x,hero.y))return
- const hp=hero.hp
- strike(dx,dy,p.damage)
- if(shape==='drain'&&hero.hp<hp)e.hp=Math.min(e.max,e.hp+Math.ceil((hp-hero.hp)/2))
+ // Resolve the telegraphed footprint against everyone still inside it.
+ for(const u of [hero,...allies]){
+  const dx=u.x-x,dy=u.y-y,d=Math.hypot(dx,dy)
+  const front=dx*p.dx+dy*p.dy,side=Math.abs(dx*p.dy-dy*p.dx)
+  let hit=d<=size
+  if(shape==='cone')hit=hit&&front>=d*.45
+  if(shape==='cross')hit=Math.min(Math.abs(dx),Math.abs(dy))<=10&&Math.max(Math.abs(dx),Math.abs(dy))<=size
+  if(shape==='dash')hit=front>=0&&front<=p.reach+7&&side<=size
+  if(!hit||!clear(x,y,u.x,u.y))continue
+  const hp=u.hp
+  strike(dx,dy,p.damage,u)
+  if(shape==='drain'&&u.hp<hp)e.hp=Math.min(e.max,e.hp+Math.ceil((hp-u.hp)/2))
+ }
 }
 function warnings(){
  for(const e of enemies){

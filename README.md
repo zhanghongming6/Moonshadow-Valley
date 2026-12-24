@@ -1,6 +1,6 @@
 # 月影谷 · 十二月印
 
-单人俯视角像素动作游戏 · v0.5 · 中文桌面浏览器
+单人俯视角像素动作游戏 · v0.6 · 中文桌面浏览器
 
 [下载单文件游戏](https://raw.githubusercontent.com/zhanghongming6/Moonshadow-Valley/main/index.html)（右键另存为 index.html，双击打开） · [游戏开发文档](docs/design.md) · [60 种怪物图集](art/monsters.png)
 
@@ -10,7 +10,17 @@
 
 ![关卡入口](docs/start.jpg)
 
-## v0.5 · 连招与守印者
+## v0.6 · 怪物战术
+
+勾选画面底部的「战术观察」。金色虚线指向玩家，青色虚线指向召唤物。敌人脚下显示战术分工和当前行动。在图鉴里点击怪物可以查看它的战斗偏好。翼兽与魔眼能吸引火力，也会受伤和阵亡。
+
+![战术观察](docs/tactics.jpg)
+
+[60 种怪物战术参数](docs/tactics.md) · [仇恨、协同与 Boss 选招](docs/design.md)
+
+本轮使用 awesome-gamedev-agent-skills 的 Game AI、Behavior Trees and Utility AI、Web Game Playtest 方法。自动战斗现在会更早开始施法。
+
+## 连招与守印者
 
 按 Shift 沿移动方向翻滚。按高亮技能编号衔接终结技，点「战斗手册」查阅职业顺序、元素反应和暴击规则。金盾出现时先避开守印者的转阶段招式。
 
@@ -59,6 +69,7 @@ python tests/frames.py
 python build.py
 node tests/scenery.cjs
 node tests/skills.cjs
+node tests/tactics.cjs
 node tests/combat.cjs
 node tests/feel.cjs
 node tests/play.cjs

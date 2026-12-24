@@ -4,11 +4,20 @@ const index=(x,y)=>Math.floor(y/cell)*cols+Math.floor(x/cell)
 const free=(x,y)=>x>=0&&x<W&&y>=0&&y<H&&!blocked[index(x,y)]
 const trees=[],ripples=[]
 let goal=-1
-const field=new Int32Array(blocked.length),queue=new Int32Array(blocked.length)
+const routes=new Map()
+let field=new Int32Array(blocked.length)
+const queue=new Int32Array(blocked.length)
 function route(target=hero){
  const dest=index(target.x,target.y)
  if(goal===dest)return
- goal=dest;field.fill(-1);field[goal]=0;queue[0]=goal
+ goal=dest
+ if(routes.has(dest)){field=routes.get(dest);return}
+ if(routes.size>=12){
+  const first=routes.keys().next().value
+  field=routes.get(first);routes.delete(first)
+ }else field=new Int32Array(blocked.length)
+ routes.set(dest,field)
+ field.fill(-1);field[goal]=0;queue[0]=goal
  let tail=1
  for(let head=0;head<tail;head++){
   const a=queue[head]
@@ -124,7 +133,7 @@ function landmark(x,y,type){
  }
 }
 function landscape(){
- s=seed;goal=-1;trees.length=0;ripples.length=0
+ s=seed;goal=-1;routes.clear();trees.length=0;ripples.length=0
  const [base,speck,pit,edge,type,rects,props]=regions[chapter]
  box(0,0,W,H,'#'+base)
  if(chapter>=10){

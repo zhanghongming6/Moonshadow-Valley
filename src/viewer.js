@@ -6,7 +6,7 @@ function inspectMonster(id,back){
  const unit=kind?sheet.size:64
  const labels=['待机','移动','攻击','受击','死亡']
  const actions=['idle','move','attack','hurt','death']
- panel(roster[id],'<p>'+skill.name+'　·　伤害 '+skill.damage+'　·　前摇 '+skill.windup+' 秒</p><canvas id="matrix" width="704" height="456" style="width:100%;height:auto;image-rendering:pixelated"></canvas>',[['返回图鉴',back],['上一种',()=>inspectMonster((id+59)%60,back)],['下一种',()=>inspectMonster((id+1)%60,back)]])
+ panel(roster[id],'<p>'+skill.name+'　·　伤害 '+skill.damage+'　·　前摇 '+skill.windup+' 秒<br>'+tactics[id].role+' · '+tacticNotes[tactics[id].role]+'</p><canvas id="matrix" width="704" height="456" style="width:100%;height:auto;image-rendering:pixelated"></canvas>',[['返回图鉴',back],['上一种',()=>inspectMonster((id+59)%60,back)],['下一种',()=>inspectMonster((id+1)%60,back)]])
  const canvas=$('matrix'),ctx=canvas.getContext('2d')
  ctx.imageSmoothingEnabled=false
  function draw(ms){

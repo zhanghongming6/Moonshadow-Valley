@@ -34,11 +34,11 @@ function wave(boss){
   const eye=ranged.has(mob)
   const e=boss?actor(x,y,155+chapter*20,56,29,'boss'):actor(x,y,(eye?42:53)+chapter*5,eye?36:32,eye?39:46,eye?'eye':'beast')
   if(boss)e.phase=1
-  e.mob=mob;place(e);return e
+  e.mob=mob;place(e);initMind(e);return e
  })
 }
 function drawMonster(e,x,y){
- const age=t-e.attack,wind=enemySkills[e.mob].windup
+ const age=t-e.attack,wind=e.castWindup||enemySkills[e.mob].windup
  let action='idle',f=(t/(1.05+e.mob%6*.1)+e.mob*.17)%1
  if(!e.hp){action='death';f=(t-e.death)/.72}
  else if(t-e.hurt<.28){action='hurt';f=(t-e.hurt)/.28}

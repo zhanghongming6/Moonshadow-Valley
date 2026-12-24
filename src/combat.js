@@ -115,13 +115,10 @@ function transitionBoss(e){
  const dx=hero.x-e.x,dy=hero.y-e.y,d=Math.hypot(dx,dy)||1
  turn(e,dx,dy)
  e.pending=aim(e,nextForm(e),dx,dy,d)
- e.protected=true;e.cool=t+e.pending.windup+.55;e.alternate=false
+ e.protected=true;e.cool=t+e.pending.windup+.55;e.castWindup=e.pending.windup;e.lastShape=e.pending.shape
+ if(e.mind){e.mind.focus=hero;e.mind.action='转阶段'}
  sparkle('arcane/rune-circle',e.x,e.y)
  notifyCombat(roster[e.mob]+' · '+phaseNames[e.phase-1]+'　金盾期间先闪避')
-}
-function bossSkill(e){
- if(e.pending)return e.pending
- return e.phase>1&&e.alternate?nextForm(e):enemySkills[e.mob]
 }
 function updateCombatHud(){
  const art=arts[job],progress=t<chain.end?chain.progress:0
@@ -144,5 +141,5 @@ $('dodge').onclick=dodge
 
 $('guide').onclick=()=>{
  const rows=Object.entries(arts).map(([key,a])=>'<tr><td>'+jobs[key].name+'</td><td>'+a.keys.split('').join(' → ')+'</td><td>'+a.name+'</td><td>'+a.bonus+'</td></tr>').join('')
- panel('战斗手册','<div class="manual"><p>按 Shift 朝移动方向翻滚，静止时沿面朝方向。前 0.2 秒免伤，翻滚会取消尚未出手的技能。</p><table><thead><tr><th>职业</th><th>技能顺序</th><th>终结技</th><th>额外效果</th></tr></thead><tbody>'+rows+'</tbody></table><p>按亮起的数字出招，每段间隔不超过 2.45 秒。造成伤害的终结招提高 30% 伤害。连续命中间隔不超过 1.8 秒时，下次暴击率从 10% 逐次提高至 35%，暴击造成 1.65 倍伤害。</p><p>同一目标在 3.5 秒内被两种元素命中，会消耗印记。冰火融爆 ×1.45，冰雷霜缚 ×1.18 并减速，火雷过载 ×1.32 并击退。召唤翼兽属火，魔眼属冰。</p><p>守印者在血条两处刻度转换阶段。金盾期间无法造成伤害，躲过预警招式后反击。狂化时冷却缩短 20%。</p></div>',[['返回战斗',()=>book.close()]])
+ panel('战斗手册','<div class="manual"><p>按 Shift 朝移动方向翻滚，静止时沿面朝方向。前 0.2 秒免伤，翻滚会取消尚未出手的技能。</p><table><thead><tr><th>职业</th><th>技能顺序</th><th>终结技</th><th>额外效果</th></tr></thead><tbody>'+rows+'</tbody></table><p>按亮起的数字出招，每段间隔不超过 2.45 秒。造成伤害的终结招提高 30% 伤害。连续命中间隔不超过 1.8 秒时，下次暴击率从 10% 逐次提高至 35%，暴击造成 1.65 倍伤害。</p><p>同一目标在 3.5 秒内被两种元素命中，会消耗印记。冰火融爆 ×1.45，冰雷霜缚 ×1.18 并减速，火雷过载 ×1.32 并击退。召唤翼兽属火，魔眼属冰。</p><p>开启战术观察可查看怪物目标，金线指向玩家，青线指向召唤物。青色短条为友军生命，下面为剩余时间。翼兽与魔眼能吸引火力，重复召唤可恢复部分生命。</p><p>守印者在血条两处刻度转换阶段。金盾期间无法造成伤害，躲过预警招式后反击。狂化时冷却缩短 20%。</p></div>',[['返回战斗',()=>book.close()]])
 }

@@ -34,7 +34,7 @@
 <div id="combat"><b id="comboName"></b><em id="link0"></em><em id="link1"></em><em id="link2"></em><progress id="window" max="1" value="0"></progress><output id="hits"></output><output id="event"></output><button id="guide">战斗手册</button><button id="dodge">Shift 翻滚</button></div>
 <canvas width="480"   height="288" id="view"></canvas>
 <nav><button class="spell"><i style="--c:#76ddff">❄</i>1 冰霜新星</button><button class="spell"><i style="--c:#ff9266">✹</i>2 烈焰爆破</button><button class="spell"><i style="--c:#ffe988">ϟ</i>3 雷击</button><small id="hint"></small><output id="timer"></output><span></span><button id="auto" class="on">● 自动战斗</button></nav>
-<footer id="chapter"></footer><footer>WASD 移动　·　Shift 翻滚　·　1 / 2 / 3 施法　·　点击瞄准　·　蓝环为友军，金环为强化<span>PixelForge　×　PixelArt　×　PixelFX</span></footer><div id="feel"><label>震动强度 <input id="shake" type="range" min="0" max="100" value="60" step="5"><output id="strength"></output></label><label><input type="checkbox" id="calm">减少动态与顿帧</label><label><input type="checkbox" id="dim">弱化技能闪光</label><label><input type="checkbox" id="weather" checked>天气 · <output id="climate"></output></label></div></main>
+<footer id="chapter"></footer><footer>WASD 移动　·　Shift 翻滚　·　1 / 2 / 3 施法　·　点击瞄准　·　蓝环为友军，金环为强化<span>PixelForge　×　PixelArt　×　PixelFX</span></footer><div id="feel"><label><input id="inspectAI" type="checkbox">战术观察</label><label>震动强度 <input id="shake" type="range" min="0" max="100" value="60" step="5"><output id="strength"></output></label><label><input type="checkbox" id="calm">减少动态与顿帧</label><label><input type="checkbox" id="dim">弱化技能闪光</label><label><input type="checkbox" id="weather" checked>天气 · <output id="climate"></output></label></div></main>
 <dialog id="library"><header><b>PIXELFX / 244</b><button id="close">返回战斗 ×</button></header>
 <nav><select id="group" aria-label="分类"></select><select id="effect" aria-label="特效"></select><button id="forward">下一个 →</button></nav>
 <canvas id="stage"></canvas><div id="stats"></div><p>仅叠加视觉效果，保留原技能命中与伤害。部分全屏或角色特效以原始尺寸播放。</p>
@@ -885,11 +885,20 @@ const index=(x,y)=>Math.floor(y/cell)*cols+Math.floor(x/cell)
 const free=(x,y)=>x>=0&&x<W&&y>=0&&y<H&&!blocked[index(x,y)]
 const trees=[],ripples=[]
 let goal=-1
-const field=new Int32Array(blocked.length),queue=new Int32Array(blocked.length)
+const routes=new Map()
+let field=new Int32Array(blocked.length)
+const queue=new Int32Array(blocked.length)
 function route(target=hero){
  const dest=index(target.x,target.y)
  if(goal===dest)return
- goal=dest;field.fill(-1);field[goal]=0;queue[0]=goal
+ goal=dest
+ if(routes.has(dest)){field=routes.get(dest);return}
+ if(routes.size>=12){
+  const first=routes.keys().next().value
+  field=routes.get(first);routes.delete(first)
+ }else field=new Int32Array(blocked.length)
+ routes.set(dest,field)
+ field.fill(-1);field[goal]=0;queue[0]=goal
  let tail=1
  for(let head=0;head<tail;head++){
   const a=queue[head]
@@ -1005,7 +1014,7 @@ function landmark(x,y,type){
  }
 }
 function landscape(){
- s=seed;goal=-1;trees.length=0;ripples.length=0
+ s=seed;goal=-1;routes.clear();trees.length=0;ripples.length=0
  const [base,speck,pit,edge,type,rects,props]=regions[chapter]
  box(0,0,W,H,'#'+base)
  if(chapter>=10){
@@ -1410,7 +1419,7 @@ function inspectMonster(id,back){
  const unit=kind?sheet.size:64
  const labels=['待机','移动','攻击','受击','死亡']
  const actions=['idle','move','attack','hurt','death']
- panel(roster[id],'<p>'+skill.name+'　·　伤害 '+skill.damage+'　·　前摇 '+skill.windup+' 秒</p><canvas id="matrix" width="704" height="456" style="width:100%;height:auto;image-rendering:pixelated"></canvas>',[['返回图鉴',back],['上一种',()=>inspectMonster((id+59)%60,back)],['下一种',()=>inspectMonster((id+1)%60,back)]])
+ panel(roster[id],'<p>'+skill.name+'　·　伤害 '+skill.damage+'　·　前摇 '+skill.windup+' 秒<br>'+tactics[id].role+' · '+tacticNotes[tactics[id].role]+'</p><canvas id="matrix" width="704" height="456" style="width:100%;height:auto;image-rendering:pixelated"></canvas>',[['返回图鉴',back],['上一种',()=>inspectMonster((id+59)%60,back)],['下一种',()=>inspectMonster((id+1)%60,back)]])
  const canvas=$('matrix'),ctx=canvas.getContext('2d')
  ctx.imageSmoothingEnabled=false
  function draw(ms){
@@ -1497,10 +1506,15 @@ const enemySkills=`萌芽弹跳 leap 44 19 11 420 nature/healing-bloom
  return {name,shape,reach:+reach,size:+size,damage:+damage,windup:ms/1000,fx}
 })
 const missiles=new Set(['bolt','fan','fork','radial','seek'])
-function aim(e,r,dx,dy,d){
+function aim(e,r,dx,dy,d,victim=hero){
  const target=['trap','leap'].includes(r.shape)
  const rage=e.phase===3
- return {...r,x:target?hero.x:e.x,y:target?hero.y:e.y,dx:dx/d,dy:dy/d,
+ let x=target?victim.x:e.x,y=target?victim.y:e.y
+ if(target&&e.mind?.plan.role==='封路'&&victim.walk){
+  const a=x+victim.dx*16,b=y+victim.dy*16
+  if(clear(e.x,e.y,a,b)){x=a;y=b}
+ }
+ return {...r,victim,x,y,dx:dx/d,dy:dy/d,
   angle:Math.atan2(dy,dx),size:r.size*(rage?1.2:1),rage}
 }
 function spread(p){
@@ -1521,20 +1535,21 @@ function release(e){
   }
   return
  }
- const dx=hero.x-x,dy=hero.y-y,d=Math.hypot(dx,dy)
- const front=dx*p.dx+dy*p.dy,side=Math.abs(dx*p.dy-dy*p.dx)
- let hit=d<=size
- if(shape==='cone')hit=hit&&front>=d*.45
- if(shape==='cross')hit=Math.min(Math.abs(dx),Math.abs(dy))<=10&&Math.max(Math.abs(dx),Math.abs(dy))<=size
- if(shape==='dash'){
-  moveBy(e,p.dx*p.reach,p.dy*p.reach)
-  hit=front>=0&&front<=p.reach+7&&side<=size
- }
+ if(shape==='dash')moveBy(e,p.dx*p.reach,p.dy*p.reach)
  if(shape==='leap')moveBy(e,x-e.x,y-e.y)
- if(!hit||!clear(x,y,hero.x,hero.y))return
- const hp=hero.hp
- strike(dx,dy,p.damage)
- if(shape==='drain'&&hero.hp<hp)e.hp=Math.min(e.max,e.hp+Math.ceil((hp-hero.hp)/2))
+ // Resolve the telegraphed footprint against everyone still inside it.
+ for(const u of [hero,...allies]){
+  const dx=u.x-x,dy=u.y-y,d=Math.hypot(dx,dy)
+  const front=dx*p.dx+dy*p.dy,side=Math.abs(dx*p.dy-dy*p.dx)
+  let hit=d<=size
+  if(shape==='cone')hit=hit&&front>=d*.45
+  if(shape==='cross')hit=Math.min(Math.abs(dx),Math.abs(dy))<=10&&Math.max(Math.abs(dx),Math.abs(dy))<=size
+  if(shape==='dash')hit=front>=0&&front<=p.reach+7&&side<=size
+  if(!hit||!clear(x,y,u.x,u.y))continue
+  const hp=u.hp
+  strike(dx,dy,p.damage,u)
+  if(shape==='drain'&&u.hp<hp)e.hp=Math.min(e.max,e.hp+Math.ceil((hp-u.hp)/2))
+ }
 }
 function warnings(){
  for(const e of enemies){
@@ -1579,6 +1594,258 @@ function drawWindups(){
   box(x-23,y+2,Math.ceil(46*Math.min(1,(t-e.attack)/p.windup)),2,'#ffb556')
  }
 }
+
+// Species order follows roster. Signed offset selects the preferred flank.
+// Role, preferred distance, lateral offset, summon bias, attack interval percentage.
+const tactics=`前锋 28 12 1 102
+游射 98 -32 0 110
+伏击 30 -35 2 106
+夹击 29 45 1 99
+前锋 39 -16 2 104
+游射 101 38 1 108
+猎杀 18 32 3 96
+夹击 24 -48 0 94
+游射 92 -46 1 103
+伏击 81 33 2 109
+前锋 40 21 2 101
+夹击 28 -52 1 92
+伏击 36 -39 0 102
+前锋 21 12 3 112
+夹击 22 49 2 97
+游射 87 35 0 106
+狙击 118 -28 0 109
+前锋 26 19 2 93
+猎杀 47 -42 3 95
+夹击 55 54 1 104
+前锋 30 -21 2 113
+伏击 18 30 1 94
+狙击 135 36 3 107
+夹击 38 -48 0 99
+前锋 30 -20 1 97
+狙击 126 -42 0 104
+猎杀 29 45 3 98
+游射 96 39 1 109
+伏击 86 -30 2 112
+狙击 121 27 1 111
+前锋 29 22 2 107
+夹击 44 -41 2 97
+前锋 34 -15 3 109
+伏击 33 39 1 96
+狙击 77 37 3 99
+游射 94 -45 0 101
+前锋 39 15 1 113
+游射 69 31 2 103
+猎杀 52 -50 3 94
+夹击 23 43 1 98
+游射 103 30 2 100
+前锋 59 -18 0 105
+夹击 32 48 2 103
+猎杀 25 -31 3 101
+游射 102 -40 3 98
+前锋 41 16 1 110
+狙击 116 30 0 109
+伏击 21 -36 1 96
+封路 45 -23 1 105
+风筝 72 43 0 104
+围猎 95 -31 2 103
+猎杀 41 -34 3 101
+压制 38 18 2 110
+风筝 108 -41 1 98
+猎杀 69 46 3 93
+风筝 115 37 0 95
+围猎 62 -35 2 100
+压制 52 24 1 97
+封路 119 -40 0 102
+围猎 88 42 1 94`.split('\n').map(line=>{
+ const [role,range,flank,bias,tempo]=line.split(' ')
+ return {role,range:+range,flank:+flank,bias:+bias,tempo:+tempo/100}
+})
+const tacticNotes={
+ 前锋:'正面牵制，优先发起集火',游射:'沿射程横移，贴近时撤退',狙击:'保持远距，退到射程边缘',
+ 夹击:'从队友另一侧切入，封住退路',伏击:'等待接近或友军接战，再突进',
+ 猎杀:'优先追猎受伤的目标和召唤物',封路:'以预判落点封锁移动路线',
+ 风筝:'保持距离，近身时优先使用反制招式',围猎:'识别聚集目标，优先范围攻击',压制:'近身压制，远处选择阶段招式'
+}
+const inspectAI=$('inspectAI')
+const distanceTo=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+const validTarget=u=>u&&u.hp>0&&(u===hero||allies.includes(u)&&u.expires>t)
+function nearbyCover(e){
+ // Prefer a reachable edge that breaks line of sight, without changing navigation.
+ let best=-Infinity,point=e
+ for(let i=0;i<16;i++){
+  const a=i*Math.PI/8
+  for(const r of [24,44,64]){
+   const x=e.x+Math.cos(a)*r,y=e.y+Math.sin(a)*r
+   if(!clear(e.x,e.y,x,y))continue
+   const wall=[[-14,0],[14,0],[0,14],[0,-14]].some(([dx,dy])=>!free(x+dx,y+dy))
+   const score=(wall?50:0)+(clear(x,y,hero.x,hero.y)?0:34)-Math.hypot(x-hero.x,y-hero.y)-r*.25
+   if(score>best){best=score;point={x,y}}
+  }
+ }
+ return point
+}
+function initMind(e){
+ const plan=tactics[e.mob]
+ return e.mind={plan,threat:new Map(),focus:hero,next:0,last:t,action:'观察',signal:null,
+  cover:plan.role==='伏击'?nearbyCover(e):null,holdUntil:plan.role==='伏击'?t+3.6+Math.abs(plan.flank)/30:0,
+  side:Math.sign(plan.flank),sideUntil:0,anchor:{x:e.x,y:e.y},checked:t,approachUntil:0}
+}
+function addThreat(e,attacker,n){
+ const m=e.mind||initMind(e)
+ if(!validTarget(attacker))return
+ decayThreat(m)
+ m.threat.set(attacker,Math.min(180,(m.threat.get(attacker)||0)+n))
+ m.holdUntil=0;m.next=0
+}
+function decayThreat(m){
+ const elapsed=t-m.last
+ m.last=t
+ for(const [u,v] of m.threat){
+  if(!validTarget(u))m.threat.delete(u)
+  else m.threat.set(u,v*Math.exp(-.34*elapsed))
+ }
+}
+function perceive(e){
+ const m=e.mind,p=m.plan
+ decayThreat(m)
+ m.next=t+.14+(e.mob%5)*.009
+ if(m.signal&&(m.signal.until<t||!validTarget(m.signal.target)||!m.signal.leader.hp))m.signal=null
+ let best=-Infinity,focus=hero
+ for(const u of [hero,...allies]){
+  if(!validTarget(u))continue
+  const d=distanceTo(e,u)
+  const visible=clear(e.x,e.y,u.x,u.y)
+  const score=Math.max(0,1-d/190)*.36+Math.min(1,(m.threat.get(u)||0)/75)*.71+
+   (u===hero?.18:p.bias*.075)+(visible?.13:0)+(m.focus===u?.13:0)+
+   (p.role==='猎杀'?(1-u.hp/u.max)*.42:0)+(m.signal?.target===u?.26:0)
+  if(score>best){best=score;focus=u}
+ }
+ m.focus=focus
+ const d=distanceTo(e,focus)
+ if(m.holdUntil>t&&(d<Math.max(85,p.range+12)||m.signal||enemies.filter(o=>o.hp).length===1)){
+  m.holdUntil=0;m.sprint=t+.85
+ }
+ if(t-m.checked>1.2){
+  if(e.walk&&distanceTo(e,m.anchor)<3){m.side*=-1;m.approachUntil=t+1.1}
+  m.anchor={x:e.x,y:e.y};m.checked=t
+ }
+ if(t>=m.sideUntil){
+  m.sideUntil=t+1.6+Math.abs(p.flank)/55
+  if(p.role==='游射'||p.role==='风筝')m.side*=-1
+ }
+}
+// Re-evaluate only outside attack commitments. Avoid repeating a poor attack.
+function chooseSkill(e,u,d){
+ const base=enemySkills[e.mob]
+ if(!(e.phase>1))return base
+ const p=e.mind.plan,other=nextForm(e)
+ const clustered=[hero,...allies].filter(a=>validTarget(a)&&distanceTo(a,u)<55).length>1
+ const score=r=>{
+  const area=['radial','pulse','trap','cross','fan'].includes(r.shape)
+  const close=['pulse','cone','drain','radial'].includes(r.shape)
+  let v=d<=r.reach?1:0
+  if(r.shape==='cross'&&Math.min(Math.abs(u.x-e.x),Math.abs(u.y-e.y))>10)v-=.85
+  if(clustered&&area)v+=p.role==='围猎'?.7:.28
+  if(d<48&&close)v+=p.role==='压制'?.7:.44
+  if(d>p.range&&missiles.has(r.shape))v+=.37
+  if(u.walk&&['trap','fan','dash'].includes(r.shape))v+=p.role==='封路'?.6:.29
+  if(u===hero&&t-roll.start<1.3&&r.windup<.86)v+=.23
+  if(e.lastShape===r.shape)v-=.34
+  return v
+ }
+ return score(other)>score(base)?other:base
+}
+function rally(e,u){
+ if(e.phase||t<(e.mind.signal?.until||0))return
+ const alliesNear=enemies.filter(o=>o!==e&&o.hp&&o.mind&&!o.pending&&distanceTo(o,e)<174)
+ alliesNear.sort((a,b)=>distanceTo(a,u)-distanceTo(b,u))
+ for(const [i,o] of alliesNear.slice(0,2).entries()){
+  if(o.mind.signal?.until>t)continue
+  o.mind.signal={leader:e,target:u,until:t+2.3,after:t+e.pending.windup+.53*(i+1)}
+  o.mind.side=i===0?e.mind.side:-e.mind.side
+  o.mind.next=0
+ }
+}
+function hunt(e,dt,u){
+ const m=e.mind,p=m.plan,d=distanceTo(e,u)
+ const side=p.role==='夹击'||p.role==='猎杀'||m.signal
+ const visible=clear(e.x,e.y,u.x,u.y)
+ let dest=u
+ if(side&&visible&&d>p.range+15&&d<175&&t>=m.approachUntil&&enemies.some(o=>o!==e&&o.hp)){
+  const front=enemies.find(o=>o!==e&&o.hp&&o.mind?.focus===u&&o.mind.plan.role==='前锋')
+  const a=Math.atan2((front||e).y-u.y,(front||e).x-u.x)+m.side*1.45
+  const r=Math.min(d*.56,Math.abs(p.flank))
+  const point={x:u.x+Math.cos(a)*r,y:u.y+Math.sin(a)*r}
+  if(clear(e.x,e.y,point.x,point.y)&&clear(u.x,u.y,point.x,point.y))dest=point
+ }
+ m.action=dest!==u?'侧翼':m.signal?'支援':'追击'
+ if(!visible)route(u)
+ e.walk=true
+ chase(e,dt*(t<m.sprint?1.45:1),dest)
+}
+function evade(e,dt,u,d){
+ const m=e.mind,p=m.plan
+ if(!['游射','狙击','风筝'].includes(p.role))return
+ const a=Math.atan2(u.y-e.y,u.x-e.x),back=d<p.range*.79
+ if(!back&&p.role==='狙击')return
+ for(const offset of [back?2.64:1.57,back?-2.64:-1.57,Math.PI]){
+  const dx=Math.cos(a+offset*m.side),dy=Math.sin(a+offset*m.side)
+  const x=e.x+dx*14,y=e.y+dy*14
+  if(!clear(e.x,e.y,x,y)||!clear(x,y,u.x,u.y)||Math.hypot(x-u.x,y-u.y)>enemySkills[e.mob].reach)continue
+  const step=dt*e.speed*(e.slow>t?.38:1)
+  moveBy(e,dx*step,dy*step);e.walk=true;m.action=back?'拉距':'游走'
+  return
+ }
+}
+function enemyTurn(e,dt){
+ const m=e.mind||initMind(e)
+ if(!e.hp||!hero.hp||t-e.hurt<.28){e.walk=false;return}
+ const age=t-e.attack
+ if(e.pending){
+  e.walk=false
+  if(age>=e.pending.windup)release(e)
+  return
+ }
+ if(age<(e.castWindup||0)+.23){e.walk=false;m.action='收招';return}
+ if(t>=m.next||!validTarget(m.focus)||m.signal&&(!m.signal.leader.hp||m.signal.until<t))perceive(e)
+ e.walk=false
+ const u=m.focus,dx=u.x-e.x,dy=u.y-e.y,d=Math.hypot(dx,dy)||1
+ if(t<m.holdUntil){
+  m.action='潜伏'
+  if(distanceTo(e,m.cover)>3&&clear(e.x,e.y,m.cover.x,m.cover.y)){
+   e.walk=true;chase(e,dt*.72,m.cover)
+  }
+  return
+ }
+ const r=chooseSkill(e,u,d)
+ if(d>r.reach||!clear(e.x,e.y,u.x,u.y)){hunt(e,dt,u);return}
+ turn(e,dx,dy)
+ const follow=m.signal?.target===u
+ const earliest=follow?m.signal.after-r.windup:0
+ if(t<Math.max(e.cool,earliest)){
+  m.action=follow?'策应':'警戒';evade(e,dt,u,d);return
+ }
+ e.attack=t;e.cool=t+roles[e.kind].cool*m.plan.tempo*(e.phase===3?.8:1)
+ e.pending=aim(e,r,dx,dy,d,u);e.castWindup=r.windup;e.lastShape=r.shape
+ m.action=follow?'合击':'蓄力'
+ if(!follow)rally(e,u)
+ else m.signal=null
+}
+function tacticOverlay(){
+ if(!inspectAI.checked)return
+ for(const e of enemies){
+  if(!e.hp||!e.mind)continue
+  const m=e.mind,u=e.pending?.victim||m.focus
+  if(!validTarget(u))continue
+  const color=u===hero?'#ffd289':'#7fffe5'
+  c.save();c.setLineDash([3,5]);c.strokeStyle=color;c.globalAlpha=.56
+  c.beginPath();c.moveTo(e.x,e.y);c.lineTo(u.x,u.y);c.stroke();c.restore()
+  const x=Math.min(W-29,Math.max(29,e.x)),y=Math.min(H-4,e.y+14)
+  box(x-26,y-10,52,13,'#11182add')
+  textAt(m.plan.role+'·'+m.action,x,y,color,9)
+ }
+}
+
 
 // Strings are 1-based skill slots. The chain counts releases, the hit streak counts damage.
 const arts={
@@ -1697,13 +1964,10 @@ function transitionBoss(e){
  const dx=hero.x-e.x,dy=hero.y-e.y,d=Math.hypot(dx,dy)||1
  turn(e,dx,dy)
  e.pending=aim(e,nextForm(e),dx,dy,d)
- e.protected=true;e.cool=t+e.pending.windup+.55;e.alternate=false
+ e.protected=true;e.cool=t+e.pending.windup+.55;e.castWindup=e.pending.windup;e.lastShape=e.pending.shape
+ if(e.mind){e.mind.focus=hero;e.mind.action='转阶段'}
  sparkle('arcane/rune-circle',e.x,e.y)
  notifyCombat(roster[e.mob]+' · '+phaseNames[e.phase-1]+'　金盾期间先闪避')
-}
-function bossSkill(e){
- if(e.pending)return e.pending
- return e.phase>1&&e.alternate?nextForm(e):enemySkills[e.mob]
 }
 function updateCombatHud(){
  const art=arts[job],progress=t<chain.end?chain.progress:0
@@ -1726,7 +1990,7 @@ $('dodge').onclick=dodge
 
 $('guide').onclick=()=>{
  const rows=Object.entries(arts).map(([key,a])=>'<tr><td>'+jobs[key].name+'</td><td>'+a.keys.split('').join(' → ')+'</td><td>'+a.name+'</td><td>'+a.bonus+'</td></tr>').join('')
- panel('战斗手册','<div class="manual"><p>按 Shift 朝移动方向翻滚，静止时沿面朝方向。前 0.2 秒免伤，翻滚会取消尚未出手的技能。</p><table><thead><tr><th>职业</th><th>技能顺序</th><th>终结技</th><th>额外效果</th></tr></thead><tbody>'+rows+'</tbody></table><p>按亮起的数字出招，每段间隔不超过 2.45 秒。造成伤害的终结招提高 30% 伤害。连续命中间隔不超过 1.8 秒时，下次暴击率从 10% 逐次提高至 35%，暴击造成 1.65 倍伤害。</p><p>同一目标在 3.5 秒内被两种元素命中，会消耗印记。冰火融爆 ×1.45，冰雷霜缚 ×1.18 并减速，火雷过载 ×1.32 并击退。召唤翼兽属火，魔眼属冰。</p><p>守印者在血条两处刻度转换阶段。金盾期间无法造成伤害，躲过预警招式后反击。狂化时冷却缩短 20%。</p></div>',[['返回战斗',()=>book.close()]])
+ panel('战斗手册','<div class="manual"><p>按 Shift 朝移动方向翻滚，静止时沿面朝方向。前 0.2 秒免伤，翻滚会取消尚未出手的技能。</p><table><thead><tr><th>职业</th><th>技能顺序</th><th>终结技</th><th>额外效果</th></tr></thead><tbody>'+rows+'</tbody></table><p>按亮起的数字出招，每段间隔不超过 2.45 秒。造成伤害的终结招提高 30% 伤害。连续命中间隔不超过 1.8 秒时，下次暴击率从 10% 逐次提高至 35%，暴击造成 1.65 倍伤害。</p><p>同一目标在 3.5 秒内被两种元素命中，会消耗印记。冰火融爆 ×1.45，冰雷霜缚 ×1.18 并减速，火雷过载 ×1.32 并击退。召唤翼兽属火，魔眼属冰。</p><p>开启战术观察可查看怪物目标，金线指向玩家，青线指向召唤物。青色短条为友军生命，下面为剩余时间。翼兽与魔眼能吸引火力，重复召唤可恢复部分生命。</p><p>守印者在血条两处刻度转换阶段。金盾期间无法造成伤害，躲过预警招式后反击。狂化时冷却缩短 20%。</p></div>',[['返回战斗',()=>book.close()]])
 }
 
 const book=$('book'), monsters=new Image()
@@ -1765,11 +2029,11 @@ function wave(boss){
   const eye=ranged.has(mob)
   const e=boss?actor(x,y,155+chapter*20,56,29,'boss'):actor(x,y,(eye?42:53)+chapter*5,eye?36:32,eye?39:46,eye?'eye':'beast')
   if(boss)e.phase=1
-  e.mob=mob;place(e);return e
+  e.mob=mob;place(e);initMind(e);return e
  })
 }
 function drawMonster(e,x,y){
- const age=t-e.attack,wind=enemySkills[e.mob].windup
+ const age=t-e.attack,wind=e.castWindup||enemySkills[e.mob].windup
  let action='idle',f=(t/(1.05+e.mob%6*.1)+e.mob*.17)%1
  if(!e.hp){action='death';f=(t-e.death)/.72}
  else if(t-e.hurt<.28){action='hurt';f=(t-e.hurt)/.28}
@@ -2248,11 +2512,12 @@ function conjure(q){
  const kind=q.i===0?'beast':'eye'
  let ally=allies.find(a=>a.kind===kind)
  if(!ally){
-  ally=actor(hero.x,hero.y,1,kind==='eye'?30:28,78,kind)
+  ally=actor(hero.x,hero.y,kind==='eye'?52:86,kind==='eye'?30:28,78,kind)
   ally.friendly=true
   moveBy(ally,-q.dy*(q.i?18:-18),q.dx*(q.i?18:-18))
   allies.push(ally)
  }
+ ally.hp=Math.min(ally.max,ally.hp+18)
  ally.expires=t+16;ally.power=q.skill[3]
  sparkle(q.skill[1],ally.x,ally.y,{light:.65})
  sparkle('holy/feather-burst',ally.x,ally.y,{light:.45})
@@ -2260,7 +2525,7 @@ function conjure(q){
 function alliedHit(a,victim){
  if(!victim.hp)return
  const dx=victim.x-a.x,dy=victim.y-a.y,d=Math.hypot(dx,dy)||1
- damage(victim,a.power+(t<empowered?10:0),{element:a.kind==='eye'?'冰':'火',dx:dx/d,dy:dy/d})
+ damage(victim,a.power+(t<empowered?10:0),{attacker:a,element:a.kind==='eye'?'冰':'火',dx:dx/d,dy:dy/d})
  sparkle(a.kind==='eye'?'impacts/bullet-impact':'impacts/hit-spark',victim.x,victim.y-9)
 }
 function allyTick(dt){
@@ -2270,6 +2535,7 @@ function allyTick(dt){
  })
  for(const a of allies){
   a.walk=false
+  if(t-a.hurt<.24&&!a.target)continue
   const melee=a.kind==='beast'
   if(a.target&&t-a.attack>=roles[a.kind].windup){
    const e=a.target;a.target=null
@@ -2473,7 +2739,7 @@ function actor(x,y,max,size,speed,kind="mage"){
 }
 function start(){
  resetFeedback();resetCombat()
- t=0;next=3.2;ready=0;over=null;paused=false
+ t=0;next=.55;ready=0;over=null;paused=false
  hero=actor(98,152,150+growth.life*25,40,0,job)
  place(hero);arrows=[];visuals=[];swingFX=[];allies=[];orbs=[];ward=0;empowered=0
  enemies=wave(false)
@@ -2515,6 +2781,7 @@ function damage(e,n,source){
   }
  }
  if(e===hero&&t<ward){n=Math.round(n*.4);sparkle('impacts/shield-block',e.x,e.y)}
+ if(e!==hero)addThreat(e,source.attacker||hero,Math.min(n,e.hp))
  const interrupt=!!e.pending&&n<e.hp
  e.hp=Math.max(0,e.hp-n);e.hurt=t;e.attack=-5;moveBy(e,source.dx*7,source.dy*7);e.pending=false
  impact(e,n,interrupt)
@@ -2529,44 +2796,33 @@ const roles={
  boss:{reach:55,windup:.88,cool:2.9,damage:28,color:'#ff954a'}
 }
 let bolts,bursts
-function strike(x,y,n){
- if(!hero.hp||t-hero.hurt<.48)return
+function strike(x,y,n,victim=hero){
+ if(!validTarget(victim)||t-victim.hurt<.48)return
  const d=Math.hypot(x,y)||1
- damage(hero,n,{dx:x/d,dy:y/d})
-}
-function enemyTurn(e,dt){
- e.walk=false
- if(!e.hp||!hero.hp||t-e.hurt<.28)return
- const r=bossSkill(e),age=t-e.attack
- if(e.pending&&age>=r.windup)release(e)
- if(age<r.windup+.23)return
- const dx=hero.x-e.x,dy=hero.y-e.y,d=Math.hypot(dx,dy)||1
- if(d>r.reach||!clear(e.x,e.y,hero.x,hero.y)){
-  e.walk=true;chase(e,dt);return
+ if(victim===hero){damage(hero,n,{dx:x/d,dy:y/d});return}
+ victim.hp=Math.max(0,victim.hp-n);victim.hurt=t
+ if(n>=20){victim.attack=-5;victim.target=null}
+ moveBy(victim,x/d*4,y/d*4)
+ labels.push({x:victim.x,y:victim.y-victim.size-10,n,time:t})
+ if(!victim.hp){
+  sparkle('spawn/poof',victim.x,victim.y)
+  allies=allies.filter(a=>a!==victim)
  }
- turn(e,dx,dy)
- if(e.kind==='eye'&&d<68&&t<e.cool){
-  e.walk=true;moveBy(e,-dx/d*dt*31,-dy/d*dt*31)
- }
- if(t<e.cool)return
- const rage=e.phase===3
- e.attack=t;e.cool=t+roles[e.kind].cool*(rage?.8:1)
- e.pending=aim(e,r,dx,dy,d)
- if(e.phase>1)e.alternate=!e.alternate
 }
 function flight(dt){
  bursts=bursts.filter(b=>t-b.start<.48)
  bolts=bolts.filter(b=>{
-  if(b.skill.shape==='seek'&&t-b.born<.8){
-   const a=Math.atan2(hero.y-b.y,hero.x-b.x)
+  const target=b.skill.victim
+  if(b.skill.shape==='seek'&&t-b.born<.8&&validTarget(target)){
+   const a=Math.atan2(target.y-b.y,target.x-b.x)
    b.vx+=(Math.cos(a)*b.skill.size-b.vx)*dt*3
    b.vy+=(Math.sin(a)*b.skill.size-b.vy)*dt*3
   }
   const x=b.x+b.vx*dt,y=b.y+b.vy*dt
   const blocked=!clear(b.x,b.y,x,y)
   if(!blocked){b.x=x;b.y=y}
-  const hit=!blocked&&Math.hypot(x-hero.x,y-hero.y)<12
-  if(hit){strike(b.vx,b.vy,b.skill.damage);sparkle('impacts/bullet-impact',b.x,b.y-12,{light:.65})}
+  const hit=!blocked&&[hero,...allies].find(u=>validTarget(u)&&Math.hypot(x-u.x,y-u.y)<12)
+  if(hit){strike(b.vx,b.vy,b.skill.damage,hit);sparkle('impacts/bullet-impact',b.x,b.y-12,{light:.65})}
   if(hit||blocked||t-b.born>2.25){
    bursts.push({x:b.x,y:b.y,kind:'eye',start:t});return false
   }
@@ -2672,7 +2928,7 @@ function currentFrame(e){
  let clip=clips.idle,phase=(t/clip.seconds+e.size*.17)%1
  if(!e.hp){clip=clips.death;phase=(t-e.death)/clip.seconds}
  else if(t-e.hurt<clips.hurt.seconds&&e.hurt>e.attack){clip=clips.hurt;phase=(t-e.hurt)/clip.seconds}
- else if(t-e.attack<(e.mob==null?clips.attack.seconds:enemySkills[e.mob].windup+.23)){
+ else if(t-e.attack<(e.mob==null?clips.attack.seconds:(e.castWindup||enemySkills[e.mob].windup)+.23)){
   clip=clips.attack;phase=(t-e.attack)/(e.mob==null?clip.seconds:enemySkills[e.mob].windup+.23)
  }
  else if(e.walk){clip=clips.move;phase=(e.travel/(player?34:25))%1}
@@ -2686,6 +2942,7 @@ function drawActor(e){
  if(!dead)oval(x,y,Math.round(e.size*.4),4,'#100f2866')
  c.save()
  if(e===hero&&rolling())rollPose(x,y)
+ if(e.mind?.holdUntil>t)c.globalAlpha=.46
  if(e.protected)ring(x,y-18,32,'#ffe687','#ffce572a')
  if(e.friendly)ring(x,y,13,t<empowered?'#ffe773':'#83f4ff','#46c7ff33')
  if(e.friendly)c.filter=e.kind==='beast'?'hue-rotate(-105deg)':'hue-rotate(55deg)'
@@ -2695,7 +2952,8 @@ function drawActor(e){
  c.restore()
  if(dead)return
  if(e.friendly){
-  box(x-11,y-e.size-6,22,3,ink.k)
+  box(x-11,y-e.size-10,22,7,ink.k)
+  box(x-10,y-e.size-9,Math.ceil(e.hp*20/e.max),2,'#73eaff')
   box(x-10,y-e.size-5,Math.ceil((e.expires-t)*20/16),1,t<empowered?'#ffe68d':'#64eeff')
   return
  }
@@ -2738,7 +2996,7 @@ function paint(){
   }
   c.putImageData(img,0,0)
  }
- if(!over)enemyEffects()
+ if(!over){enemyEffects();tacticOverlay()}
  drawLabels()
  if(!over)drawWindups()
 
