@@ -31,13 +31,13 @@ const fs=require('node:fs'),path=require('node:path')
     if(grid!==blocked.join())throw Error('collision changed')
    }
    const board=document.createElement('canvas')
-   board.width=864;board.height=300
+   board.width=960;board.height=1280
    const g=board.getContext('2d');g.imageSmoothingEnabled=false
-   g.fillStyle='#14162b';g.fillRect(0,0,864,300)
+   g.fillStyle='#14162b';g.fillRect(0,0,960,1280)
    for(const [j,id] of ['warrior','mage','archer','assassin','summoner','paladin'].entries()){
     const clip=sheet.clips[id].idle
-    g.fillStyle='#262b47';g.fillRect(5+144*j,8,134,284)
-    for(const [i,d] of [1,5].entries())g.drawImage(atlas,clip.column*96+16,(clip.row+d)*96+12,64,64,8+j*144,14+i*136,128,128)
+    g.fillStyle='#262b47';g.fillRect(160*j,0,160,1280)
+    for(let d=0;d<8;d++)g.drawImage(atlas,clip.column*96+8,(clip.row+d)*96,80,80,j*160,d*160,160,160)
    }
    ms.sort((a,b)=>a-b)
    return {median:ms[90],p95:ms[171],art:board.toDataURL()}

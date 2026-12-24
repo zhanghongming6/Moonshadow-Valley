@@ -2,6 +2,38 @@
 from math import pi, sin, cos
 from PIL import Image, ImageDraw, ImageFilter
 from io import BytesIO
+from pathlib import Path
+from functools import lru_cache
+
+# Separate fabric/helmet cutouts. Plumes, weapons and scarves stay on the moving rig.
+@lru_cache(None)
+def profile(kind,left):
+    shapes={
+      'warrior':(0,[(96,87),(112,59),(143,55),(167,65),(175,109),(157,124),(126,119),(112,101),(96,97)]),
+      'mage':(1,[(81,101),(82,66),(101,40),(139,41),(166,61),(170,87),(154,92),(149,111),(104,108)]),
+      'archer':(2,[(95,94),(112,53),(143,55),(171,80),(171,119),(149,131),(118,119)]),
+      'assassin':(3,[(71,59),(112,34),(146,34),(177,65),(178,103),(156,119),(119,111),(92,93),(96,72)]),
+      'summoner':(4,[(80,101),(99,64),(145,55),(177,81),(164,122),(130,129),(105,123),(86,151),(56,163)]),
+      'paladin':(5,[(90,93),(99,66),(120,50),(148,53),(163,82),(148,91),(130,110),(111,109)])
+    }
+    idx,pts=shapes[kind]
+    with Image.open(Path(__file__).resolve().parents[1]/'art/party.png') as sheet:
+        tile=sheet.crop((idx*240,0,idx*240+240,240))
+    mask=Image.new('L',tile.size)
+    ImageDraw.Draw(mask).polygon(pts,255)
+    cut=Image.new('RGBA',tile.size)
+    cut.paste(tile,mask=mask)
+    cut=cut.crop(mask.getbbox())
+    h=36 if kind=='summoner' else 28
+    cut=cut.resize((round(cut.width*h/cut.height),h),Image.Resampling.BOX)
+    cut.putalpha(cut.getchannel('A').point(lambda v:255 if v>125 else 0))
+    return cut.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if left else cut
+
+def tween(values,u):
+    x=u*(len(values)-1)
+    k=min(int(x),len(values)-2)
+    return values[k]+(values[k+1]-values[k])*(x-k)
+
 
 SIZE=96
 PIVOT=(48,72)
@@ -29,27 +61,27 @@ def pose(kind,action,i,count,direction,texture):
     hurt=action=='hurt'
     death=action=='death'
     fall=max(0,min(1,(u-.12)*1.6)) if death else 0
-    recoil=[0,.74,1,.86,.52,.18,0][i] if hurt else 0
+    recoil=tween([0,.74,1,.86,.52,.18,0],u) if hurt else 0
     if death: recoil=sin(pi*min(1,u*2.1))
     if attack:
         if kind=='mage':
-            thrust=[0,-.23,-.45,-.28,.32,1,.95,.63,.24,0][i]
+            thrust=tween([0,-.23,-.45,-.28,.32,1,.95,.63,.24,0],u)
         elif kind=='warrior':
-            thrust=[0,-.22,-.38,-.44,-.2,.4,1,.88,.72,.4,.18,0][i]
+            thrust=tween([0,-.22,-.38,-.44,-.2,.4,1,.88,.72,.4,.18,0],u)
         elif kind=='archer':
-            thrust=[0,-.08,-.12,-.17,-.21,-.25,-.27,-.29,.42,.23,.08,0][i]
+            thrust=tween([0,-.08,-.12,-.17,-.21,-.25,-.27,-.29,.42,.23,.08,0],u)
         elif kind=='assassin':
-            thrust=[0,-.22,-.32,.1,.7,1,.7,.32,.15,.05,0,0][i]
+            thrust=tween([0,-.22,-.32,.1,.7,1,.7,.32,.15,.05,0,0],u)
         elif kind=='summoner':
-            thrust=[0,-.08,-.22,-.3,-.18,.1,.55,.94,1,.85,.52,.31,.14,0][i]
+            thrust=tween([0,-.08,-.22,-.3,-.18,.1,.55,.94,1,.85,.52,.31,.14,0],u)
         elif kind=='paladin':
-            thrust=[0,-.12,-.27,-.4,-.53,-.6,-.5,.07,1,.93,.67,.39,.15,.05,0,0][i]
+            thrust=tween([0,-.12,-.27,-.4,-.53,-.6,-.5,.07,1,.93,.67,.39,.15,.05,0,0],u)
         elif kind=='eye':
-            thrust=[0,-.05,-.12,-.19,-.27,-.3,-.29,-.15,.08,.45,.38,.21,.07,0][i]
+            thrust=tween([0,-.05,-.12,-.19,-.27,-.3,-.29,-.15,.08,.45,.38,.21,.07,0],u)
         elif kind=='boss':
-            thrust=[0,-.05,-.12,-.21,-.32,-.44,-.54,-.6,-.65,-.61,-.25,.72,.53,.31,.14,0][i]
+            thrust=tween([0,-.05,-.12,-.21,-.32,-.44,-.54,-.6,-.65,-.61,-.25,.72,.53,.31,.14,0],u)
         else:
-            thrust=[0,-.06,-.14,-.21,-.33,-.43,-.49,-.41,-.08,1,.98,.7,.37,.1,.03,0][i]
+            thrust=tween([0,-.06,-.14,-.21,-.33,-.43,-.49,-.41,-.08,1,.98,.7,.37,.1,.03,0],u)
     else: thrust=0
     wind=sin(phase) if idle or walk else sin(pi*u)
     # Orthographic projection from the actor's local axes. Draw the far limbs first.
@@ -114,10 +146,11 @@ def pose(kind,action,i,count,direction,texture):
         moon=kind=='summoner'
         metal=holy or knight
         cloth={'warrior':navy,'paladin':leather,'mage':teal,'archer':green,'assassin':red,'summoner':ivory}[kind]
-        bob=(1.1*wind if idle else 2*abs(stride))-2.5*recoil
+        bob=(1.35*wind if idle else 1.45*sin(2*phase-.65) if walk else -2*thrust)-3*recoil
+        sway=1.6*stride if walk else .65*wind if idle else 0
         def body(s,f,z):
             f+=z*(.09*thrust+.06*walk+.095*rogue-.12*recoil)
-            return at(s,f,z+bob-(3 if rogue else 0))
+            return at(s+sway*z/40,f,z+bob-(3 if rogue else 0))
         def cape():
             if rogue or mage:return
             if moon:
@@ -127,11 +160,16 @@ def pose(kind,action,i,count,direction,texture):
             left=[];right=[]
             for j in range(12):
                 f=-4-j*(1.25+.36*walk);z=30-j*1.9+j*.14*sin(phase-j*.4)
-                edge=6+.55*j;wave=sin(phase-j*.25)*j*.25
+                edge=7+.72*j;wave=sin(phase-j*.25)*j*.25
                 left.append(body(-edge+wave,f,z));right.append(body(edge+wave,f,z))
             poly(left+right[::-1],cloth[1] if not moon else ivory[3])
             pen.line(left,G if knight or holy else '#47599c' if moon else green[2],2)
             pen.line(right,cloth[2],2)
+            for edge in (left,right):
+                pen.line([off(q,1 if edge is left else -1,-1) for q in edge[4:]],gold[2] if metal else ivory[2] if moon else green[3],1)
+            for j in (3,7,10):
+                a,b=left[j],right[j]
+                line(a,off(a,(b[0]-a[0])*.25,1),1,cloth[2])
             if moon:crescent(body(0,-15,16),4,1)
             if ranger:
                 base=body(6,-6,16)
@@ -146,10 +184,10 @@ def pose(kind,action,i,count,direction,texture):
             pen.line(pts,K,7);pen.line(pts,red[1],5);pen.line([off(p,0,-1) for p in pts],red[2],3)
             dot(a,3,2,red[3])
         if dy>=-.1:cape()
-        if (mage or rogue) and dy>0:scarf()
+        if (mage or rogue) and dy>0 and abs(dx)<.3:scarf()
         for side in sorted([-1,1],key=lambda s:-s*dx):
-            step=side*stride*(8 if rogue else 6)
-            foot=at(side*5,step+side*thrust*2,3+4*max(0,rise*side))
+            step=side*stride*(9 if rogue else 7)
+            foot=at(side*5,step+side*thrust*2,3+6*max(0,rise*side)**1.5)
             knee=body(side*5,3+step*.55,10)
             rod(body(side*4,0,14),knee,5,navy[1])
             rod(knee,foot,5,steel[1] if metal else leather[1])
@@ -166,18 +204,21 @@ def pose(kind,action,i,count,direction,texture):
                     return
                 hand=body(-9,10+thrust*5,20+2*wind)
                 base=body(-9,3+thrust,4+5*thrust)
-                tip=body(-7,19+7*thrust,36-8*thrust+2*wind)
+                tip=body(-7,24+2*thrust,37-8*thrust+2*wind)
                 if abs(dx)>.3 and dy>.3:
-                    tip=off(tip,sign*(6 if dx>0 else 2),-2)
+                    tip=off(tip,sign*(8 if dx>0 else 4),-2)
                 socket.extend((tip[0]-X,tip[1]-Y))
-                rod(shoulder,hand,5,cloth[1]);rod(base,tip,3,leather[2])
+                rod(shoulder,hand,5,cloth[1]);rod(base,tip,4,leather[1])
+                for k in (.13,.2,.72,.81):
+                    q=off(base,(tip[0]-base[0])*k,(tip[1]-base[1])*k)
+                    line(off(q,-2,0),off(q,2,0),2,G)
                 line(off(base,-1,0),off(tip,-1,0),1,gold[2])
                 if moon:
                     crescent(tip,7,1 if dx>=0 else -1)
                     dot(off(tip,-3,8),2,2,G)
                     rod(off(tip,1,8),off(tip,1+wind*3,15),1,ivory[3])
                 else:
-                    dot(tip,7,7,K);dot(tip,6,6,G);gem(tip,5,teal)
+                    dot(tip,7,7,K);dot(tip,6,6,G);gem(tip,5,teal);star(off(tip,-1,-1),3,"#baffff")
                     line(off(tip,-4,5),off(tip,3,5),1,gold[1])
                 dot(hand,4,4,K);dot(hand,3,3,flesh)
                 if attack:
@@ -185,24 +226,29 @@ def pose(kind,action,i,count,direction,texture):
                         a=n*1.256+u*5;dot(off(tip,cos(a)*(7+4*u),sin(a)*(7+4*u)),1,1,W)
                 return
             if ranger:
-                draw=sin(min(1,u*1.5)*pi/2) if attack and i<8 else 0
-                hand=body(side*6,15+4*draw if side<0 else 6-10*draw,19+wind)
+                draw=sin(min(1,u*1.5)*pi/2) if attack and u<.67 else 0
+                hand=body(side*4,24+4*draw if side<0 else 6-10*draw,19+wind)
                 rod(shoulder,hand,4,green[1]);dot(hand,3,3,K);dot(hand,2,2,flesh)
                 if side<0:
                     pull=body(6,6-10*draw,19+wind)
                     for n in [-1,1]:
-                        end=body(-6,11+draw*3,19+n*14+wind)
-                        mid=body(-6,14+draw*4,19+n*8+wind)
-                        line(end,pull,1,'#d0b69a');rod(end,mid,2,leather[2]);rod(mid,hand,2,G)
-                    if attack and i<=8:
-                        tip=body(-5,24,19+wind);line(pull,tip,1,W);dot(tip,2,1,steel[2])
+                        end=body(-3,19+draw*3,19+n*14+wind)
+                        mid=body(-3,23+draw*4,19+n*8+wind)
+                        line(end,pull,1,'#d0b69a');rod(end,mid,3,leather[2]);rod(mid,hand,3,leather[1])
+                        line(mid,hand,1,G);dot(mid,1,1,gold[3])
+                    gem(hand,3,green)
+                    if attack and u<=.73:
+                        tip=body(-3,32,19+wind);line(pull,tip,1,W);dot(tip,2,1,steel[2])
                 return
             if holy and side>0:
-                p=body(10,14+3*thrust,19)
+                p=body(8,17+3*thrust,19)
                 rod(shoulder,p,6,steel[1])
                 for n,col in [(0,gold[2]),(2,'#59546a')]:
                     shape(p,[(0,-14+n),(10-n,-9+n),(9-n,5),(6-n,10),(0,15-n),(-6+n,10),(-9+n,5),(-10+n,-9+n)],col,K if not n else gold[3])
-                star(p,7,G);line(off(p,0,-10),off(p,0,10),1,W)
+                for side in (-1,1):
+                    line(off(p,side*7,-6),off(p,side*6,4),1,steel[1])
+                    dot(off(p,side*7,-7),1,1,W)
+                star(p,8,G);line(off(p,0,-10),off(p,0,10),1,W)
                 return
             if metal and side>0:
                 rod(shoulder,hand,6,steel[1]);ball(hand,4,4,steel);return
@@ -214,28 +260,33 @@ def pose(kind,action,i,count,direction,texture):
                 rod(hand,tip,2,G)
                 x,y=tip;pen.rectangle((x-7,y-5,x+7,y+5),steel[2],K)
                 for n in [-5,5]:line(off(tip,n,-4),off(tip,n,4),2,G)
-                star(tip,4,W)
+                star(tip,4,W);gem(tip,3,gold)
             else:
                 if rogue:
-                    tip=body(side*(19-19*cut),12+9*cut+side*7,9+13*cut+side*2)
-                    width=2
-                else:
-                    tip=body(-7+15*cut,29+2*cut,8+22*wind if attack else 10-stride*3)
+                    tip=body(side*(22-22*cut),12+9*cut+side*7,9+13*cut+side*2)
                     width=3
+                else:
+                    tip=body(-4+18*cut,30+2*cut,10+23*wind if attack else 10-stride*3)
+                    width=4
                 vx,vy=tip[0]-hand[0],tip[1]-hand[1]
                 length=max(1,(vx*vx+vy*vy)**.5);nx,ny=-vy/length,vx/length
                 def blade(k,b):return off(hand,k*vx+b*nx,k*vy+b*ny)
                 poly([blade(0,-width),blade(.78,-width),tip,blade(.78,width),blade(0,width)],steel[2])
-                line(blade(.13,-1),blade(.88,-1),2,W)
+                poly([blade(.13,0),blade(.78,0),tip,blade(.78,width),blade(.13,width)],steel[1],None)
+                line(blade(.13,-width+1),blade(.79,-width+1),1,W)
+                line(blade(.16,0),blade(.94,0),1,steel[3])
                 rod(blade(.13,-width-1),blade(.13,width+1),2,G if knight else steel[2])
-            ball(hand,3,3,steel if metal else leather)
-        def near(side):return dy*6-dx*side*10>=0
+            if not holy:gem(blade(.16,0),2,gold if knight else red)
+            ball(hand,4,4,steel if metal else leather)
+        def near(side):
+            if holy and side>0:return dy>=-.01
+            return dy*6-dx*side*10>=0
         for side in [-1,1]:
             if not near(side) or (holy and side<0 and not attack):weapon(side)
         col=steel if knight else gold if holy else navy if rogue else cloth
         for j in range(17):
             p=body(0,0,29-j)
-            r=8+(j//4 if moon else j//7)
+            r=10+(j//4 if moon else j//7)
             line(off(p,-r,0),off(p,r,0),2,K)
             line(off(p,-r+1,0),off(p,r-1,0),2,col[1])
             line(off(p,-r*.6,0),off(p,r*.5,0),2,col[3 if moon else 2])
@@ -249,10 +300,15 @@ def pose(kind,action,i,count,direction,texture):
                 poly([p,off(p,side*8,0),off(p,side*13,12-9*fall),off(p,side*2,12-9*fall)],ivory[3])
                 line(off(p,side*4,2),off(p,side*6,11-9*fall),2,'#595a99')
             dot(p,2,1,G)
+        if moon:
+            crescent(body(8,3,12),3,1)
+        if dy>=0 and ranger:
+            rod(body(-7,2,26),body(7,2,16),3,leather[1])
+            line(body(-7,2,27),body(7,2,17),1,leather[3])
         if dy<-.1:cape()
         if knight or holy:
             for side in [-1,1]:
-                pt=body(side*10,0,26)
+                pt=body(side*12,-3,23)
                 ball(pt,6,5,steel)
                 line(off(pt,-4,2),off(pt,4,2),2,G)
         if knight and dy>=0:
@@ -261,21 +317,22 @@ def pose(kind,action,i,count,direction,texture):
             dot(off(p,3,0),1,1,G)
         head=body(0,0,39)
         if metal:
-            ribbon(body(0,-1,49),body(2,-9,58+wind),body(3+wind*3,-20,46+wind*3),6,leather if holy else gold)
+            ribbon(body(0,-1,49),body(2,-9,56+wind),body(3+wind*3,-21,44+wind*3),8,leather if holy else gold)
         if ranger:
             for j in [0,1]:
                 p=body(0,-8,44)
-                q=body(4+j*5,-19+j*4,48+j*5+wind)
-                rod(p,q,4,green[2]);line(p,q,1,green[3])
+                q=body(4+j*5,-21+j*5,47+j*4+wind)
+                rod(p,q,5,green[2]);line(p,q,2,green[3])
+                line(off(q,0,1),off(q,1,3),1,green[1])
         if rogue:
             poly([body(0,-3,50),body(0,-19,46),body(0,-8,38)],red[2])
         if moon:
-            crescent(body(0,-10,43),11,sign)
+            crescent(off(head,-sign*11,-6),13,sign)
             dot(body(0,-12,34),2,2,G)
             rod(body(0,-12,32),body(wind*4,-14,26),3,ivory[3])
         # Broad silhouettes and a single dark face plane stay legible at play scale.
         fabric=steel if metal else violet if moon else cloth
-        ball(head,14,13,fabric)
+        ball(head,15,14,fabric)
         if not metal and not moon:
             shape(head,[(-13,-3),(-10,-10),(-5,-13),(4,-13),(10,-10),(13,-4),(8,-6),(-2,-7)],fabric[2])
             line(off(head,-8,-9),off(head,-2,-11),2,fabric[3])
@@ -285,8 +342,8 @@ def pose(kind,action,i,count,direction,texture):
             if holy:
                 line(off(head,-12,-4),off(head,12,-4),3,G)
                 line(off(head,0,-12),off(head,0,0),3,G)
-        if dy>=-.01:
-            mask=off(head,dx*6,3)
+        if direction==2:
+            mask=off(head,0,3)
             if knight:
                 shape(mask,[(-10,-4),(1,-6),(6,-9),(10,-5),(10,6),(3,9),(-8,6)],steel[2])
                 line(off(mask,-8,-4),off(mask,6,-8),2,W)
@@ -303,9 +360,8 @@ def pose(kind,action,i,count,direction,texture):
                 dot(skin,7,5,flesh)
                 line(off(skin,-7,-4),off(skin,6,-4),3,K)
                 for n in (-1,1):
-                    if dy<.12 and n<0:continue
                     eye=off(skin,dx+n*dy*4,0)
-                    if death or hurt or idle and i==11:
+                    if death or hurt or idle and .68<u<.76:
                         line(off(eye,-1,0),off(eye,1,0),1,K)
                     else:dot(eye,1,3,K)
                 if moon:
@@ -313,8 +369,33 @@ def pose(kind,action,i,count,direction,texture):
                     ball(off(head,-sign*10,7),3,3,gold)
         if moon:
             line(off(head,-10,-6),off(head,-3,-10),2,violet[3])
+        if direction in (0,1,3,4):
+            patch=profile(kind,dx<0)
+            im.alpha_composite(patch,off(head,-patch.width//2+sign*(3 if abs(dy)<.1 else 2),-14))
+            if mage:
+                cheek=off(head,sign*9,6)
+                dot(cheek,4,4,flesh)
+                line(off(cheek,-4,-3),off(cheek,4,-3),2,K)
+                dot(off(cheek,sign,0),1,2,K)
+        if metal and dy<-.1:
+            plume=leather if holy else gold
+            ribbon(off(head,0,-11),off(head,-sign*5,-18),off(head,-sign*9+wind*2,-3+wind*3),7,plume)
+            ball(off(head,0,-11),3,3,gold)
+        if dy<-.1:
+            for n in (-1,1):
+                line(off(head,n*12,-4),off(head,n*9,6),1,fabric[1])
+                line(off(head,n*9,6),off(head,n*4,10),2,fabric[1])
+            if metal:
+                line(off(head,-12,4),off(head,12,4),2,G if holy else steel[1])
+                for n in (-9,0,9):dot(off(head,n,4),1,1,gold[2])
+            if moon:
+                for n in (-8,-4,4,8):
+                    ribbon(off(head,n,4),off(head,n+wind*4,16),off(head,n+wind*5,22-abs(n)),3,violet)
         if mage or rogue:
-            if dy<=0:scarf()
+            if dy<=0 and abs(dx)<.3:scarf()
+            if abs(dx)>.3:
+                tail=body(0,-26,26+wind*3)
+                ribbon(body(0,-1,29),body(0,-13,31+wind*2),tail,6,red)
             dot(body(0,1,29),9,3,red[1]);dot(body(0,2,30),8,2,red[2])
         if moon:
             p=body(0,1,28)
@@ -328,13 +409,20 @@ def pose(kind,action,i,count,direction,texture):
             line(body(-7,2,29),body(7,2,30),3,red[3])
         if holy or knight:
             for side in (-1,1):
-                shoulder=body(side*10,0,26)
-                ball(shoulder,6,5,steel)
-                line(off(shoulder,-5,3),off(shoulder,5,3),2,G)
+                shoulder=body(side*12,-4,21 if abs(dx)>.3 else 23)
+                ball(shoulder,7,6,steel)
+                line(off(shoulder,-6,3),off(shoulder,6,3),2,G)
+                line(off(shoulder,-4,-3),off(shoulder,0,-4),2,W)
+                dot(off(shoulder,side*5,2),1,1,gold[1])
         if dy>=0:
             badge=body(0,7,19)
             line(off(badge,-6,-1),off(badge,6,-1),1,leather[3])
             for k in (-5,-3,3,5):pen.point(off(badge,k,0),G)
+            if rogue or mage or ranger:
+                for side in (-1,1):
+                    flap=body(side*8,1,15)
+                    shape(flap,[(-3,-1),(3,-1),(side*4,5),(-2,4)],red[1] if rogue else cloth[2])
+                    line(off(flap,-2,4),off(flap,2,4),1,red[2] if rogue else gold[2])
             shape(badge,[(0,-3),(3,0),(0,3),(-3,0)],G)
             dot(badge,1,1,accent);pen.point(off(badge,0,-1),W)
         elif not metal:
@@ -442,7 +530,7 @@ def pose(kind,action,i,count,direction,texture):
         crack(off(core,0,6),off(core,3,-12),off(core,-4,-2))
         head=at(0,13,z+10)
         rock(head,10)
-        if dy>=-.01:
+        if direction==2:
             mask=off(head,dx*4,2)
             dot(mask,7,5,basalt[0])
             for side in [-1,1]:
@@ -486,7 +574,7 @@ def bake(path):
     if path is not None:
         with Image.open(path) as source:
             texture=source.convert('RGBA').resize((32,24),Image.Resampling.NEAREST).crop((7,11,25,19))
-    atlas=Image.new('RGBA',(SIZE*48,SIZE*120))
+    atlas=Image.new('RGBA',(SIZE*64,SIZE*120))
     clips={}
     tips=[]
     for slot,kind in enumerate(('warrior','mage','archer','assassin','summoner','paladin','beast','eye','boss')):
@@ -500,13 +588,15 @@ def bake(path):
             if kind=='assassin' and action=='attack':n,seconds=12,.36
             if kind=='summoner' and action=='attack':n,seconds=14,.56
             if kind=='paladin' and action=='attack':n,seconds=16,.64
-            column=16*(slot//3)
+            if slot<6:
+                n=dict(idle=24,move=20,attack=24,hurt=12,death=24)[action]
+            column=(slot//3)*24
             row=(len(clips[kind])+5*(slot%3))*8
             clips[kind][action]=dict(column=column,row=row,count=n,seconds=seconds)
             for d in range(8):
                 for i in range(n):
                     frame,socket=pose(kind,action,i,n,d,texture)
-                    if kind=='mage' and action=='attack' and i==5:tips.append(socket)
+                    if kind=='mage' and action=='attack' and i==int(n*.24/seconds):tips.append(socket)
                     bounds=frame.getbbox()
                     if not bounds or min(bounds)<1 or max(bounds)>=SIZE:
                         raise ValueError((kind,action,d,i,bounds))
@@ -520,7 +610,6 @@ def bake(path):
 
 if __name__=='__main__':
     import json
-    from pathlib import Path
     art=Path(__file__).resolve().parents[1]/'art'
     png,metadata=bake(None)
     (art/'actors.png').write_bytes(png)

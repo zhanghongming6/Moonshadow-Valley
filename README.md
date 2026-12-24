@@ -1,8 +1,14 @@
 # 月影谷 · 十二月印
 
-单人俯视角像素动作游戏 · v0.8 · 中文桌面浏览器
+单人俯视角像素动作游戏 · v0.9 · 中文桌面浏览器
 
 [下载单文件游戏](https://raw.githubusercontent.com/zhanghongming6/Moonshadow-Valley/main/index.html)（右键另存为 index.html，双击打开） · [游戏开发文档](docs/design.md) · [60 种怪物图集](art/monsters.png)
+
+## v0.9 · 六位旅者
+
+![战斗角色动态预览](docs/party.gif)
+
+上图由游戏绘制函数分次绘制六位旅者，展示待机、转向跑动和出招。实际玩法仍是单人切换职业。打开职业选择即可逐个预览待机、移动、攻击、受击和死亡。[八方向图集](docs/heroes.png)
 
 ![战斗实机](docs/battle.jpg)
 

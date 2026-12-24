@@ -16,11 +16,11 @@
   ],
   "castOffsets": [
     [
-      34,
+      33,
       -26
     ],
     [
-      25,
+      26,
       -16
     ],
     [
@@ -28,24 +28,24 @@
       -11
     ],
     [
-      -31,
-      -21
+      -32,
+      -22
     ],
     [
-      -34,
+      -33,
       -34
     ],
     [
-      -19,
+      -18,
       -46
     ],
     [
       7,
-      -49
+      -48
     ],
     [
-      29,
-      -41
+      28,
+      -40
     ]
   ],
   "clips": {
@@ -53,31 +53,31 @@
       "idle": {
         "column": 0,
         "row": 0,
-        "count": 16,
+        "count": 24,
         "seconds": 1.6
       },
       "move": {
         "column": 0,
         "row": 8,
-        "count": 12,
+        "count": 20,
         "seconds": 0.52
       },
       "attack": {
         "column": 0,
         "row": 16,
-        "count": 12,
+        "count": 24,
         "seconds": 0.46
       },
       "hurt": {
         "column": 0,
         "row": 24,
-        "count": 7,
+        "count": 12,
         "seconds": 0.25
       },
       "death": {
         "column": 0,
         "row": 32,
-        "count": 16,
+        "count": 24,
         "seconds": 0.72
       }
     },
@@ -85,31 +85,31 @@
       "idle": {
         "column": 0,
         "row": 40,
-        "count": 16,
+        "count": 24,
         "seconds": 1.6
       },
       "move": {
         "column": 0,
         "row": 48,
-        "count": 12,
+        "count": 20,
         "seconds": 0.52
       },
       "attack": {
         "column": 0,
         "row": 56,
-        "count": 10,
+        "count": 24,
         "seconds": 0.34
       },
       "hurt": {
         "column": 0,
         "row": 64,
-        "count": 7,
+        "count": 12,
         "seconds": 0.25
       },
       "death": {
         "column": 0,
         "row": 72,
-        "count": 16,
+        "count": 24,
         "seconds": 0.72
       }
     },
@@ -117,157 +117,157 @@
       "idle": {
         "column": 0,
         "row": 80,
-        "count": 16,
+        "count": 24,
         "seconds": 1.6
       },
       "move": {
         "column": 0,
         "row": 88,
-        "count": 12,
+        "count": 20,
         "seconds": 0.52
       },
       "attack": {
         "column": 0,
         "row": 96,
-        "count": 12,
+        "count": 24,
         "seconds": 0.42
       },
       "hurt": {
         "column": 0,
         "row": 104,
-        "count": 7,
+        "count": 12,
         "seconds": 0.25
       },
       "death": {
         "column": 0,
         "row": 112,
-        "count": 16,
+        "count": 24,
         "seconds": 0.72
       }
     },
     "assassin": {
       "idle": {
-        "column": 16,
+        "column": 24,
         "row": 0,
-        "count": 16,
+        "count": 24,
         "seconds": 1.6
       },
       "move": {
-        "column": 16,
+        "column": 24,
         "row": 8,
-        "count": 12,
+        "count": 20,
         "seconds": 0.52
       },
       "attack": {
-        "column": 16,
+        "column": 24,
         "row": 16,
-        "count": 12,
+        "count": 24,
         "seconds": 0.36
       },
       "hurt": {
-        "column": 16,
+        "column": 24,
         "row": 24,
-        "count": 7,
+        "count": 12,
         "seconds": 0.25
       },
       "death": {
-        "column": 16,
+        "column": 24,
         "row": 32,
-        "count": 16,
+        "count": 24,
         "seconds": 0.72
       }
     },
     "summoner": {
       "idle": {
-        "column": 16,
+        "column": 24,
         "row": 40,
-        "count": 16,
+        "count": 24,
         "seconds": 1.6
       },
       "move": {
-        "column": 16,
+        "column": 24,
         "row": 48,
-        "count": 12,
+        "count": 20,
         "seconds": 0.52
       },
       "attack": {
-        "column": 16,
+        "column": 24,
         "row": 56,
-        "count": 14,
+        "count": 24,
         "seconds": 0.56
       },
       "hurt": {
-        "column": 16,
+        "column": 24,
         "row": 64,
-        "count": 7,
+        "count": 12,
         "seconds": 0.25
       },
       "death": {
-        "column": 16,
+        "column": 24,
         "row": 72,
-        "count": 16,
+        "count": 24,
         "seconds": 0.72
       }
     },
     "paladin": {
       "idle": {
-        "column": 16,
+        "column": 24,
         "row": 80,
-        "count": 16,
+        "count": 24,
         "seconds": 1.6
       },
       "move": {
-        "column": 16,
+        "column": 24,
         "row": 88,
-        "count": 12,
+        "count": 20,
         "seconds": 0.52
       },
       "attack": {
-        "column": 16,
+        "column": 24,
         "row": 96,
-        "count": 16,
+        "count": 24,
         "seconds": 0.64
       },
       "hurt": {
-        "column": 16,
+        "column": 24,
         "row": 104,
-        "count": 7,
+        "count": 12,
         "seconds": 0.25
       },
       "death": {
-        "column": 16,
+        "column": 24,
         "row": 112,
-        "count": 16,
+        "count": 24,
         "seconds": 0.72
       }
     },
     "beast": {
       "idle": {
-        "column": 32,
+        "column": 48,
         "row": 0,
         "count": 16,
         "seconds": 1.6
       },
       "move": {
-        "column": 32,
+        "column": 48,
         "row": 8,
         "count": 12,
         "seconds": 0.52
       },
       "attack": {
-        "column": 32,
+        "column": 48,
         "row": 16,
         "count": 16,
         "seconds": 0.75
       },
       "hurt": {
-        "column": 32,
+        "column": 48,
         "row": 24,
         "count": 7,
         "seconds": 0.25
       },
       "death": {
-        "column": 32,
+        "column": 48,
         "row": 32,
         "count": 16,
         "seconds": 0.72
@@ -275,31 +275,31 @@
     },
     "eye": {
       "idle": {
-        "column": 32,
+        "column": 48,
         "row": 40,
         "count": 16,
         "seconds": 1.6
       },
       "move": {
-        "column": 32,
+        "column": 48,
         "row": 48,
         "count": 12,
         "seconds": 0.52
       },
       "attack": {
-        "column": 32,
+        "column": 48,
         "row": 56,
         "count": 14,
         "seconds": 0.84
       },
       "hurt": {
-        "column": 32,
+        "column": 48,
         "row": 64,
         "count": 7,
         "seconds": 0.25
       },
       "death": {
-        "column": 32,
+        "column": 48,
         "row": 72,
         "count": 16,
         "seconds": 0.72
@@ -307,31 +307,31 @@
     },
     "boss": {
       "idle": {
-        "column": 32,
+        "column": 48,
         "row": 80,
         "count": 16,
         "seconds": 1.6
       },
       "move": {
-        "column": 32,
+        "column": 48,
         "row": 88,
         "count": 12,
         "seconds": 0.52
       },
       "attack": {
-        "column": 32,
+        "column": 48,
         "row": 96,
         "count": 16,
         "seconds": 1.28
       },
       "hurt": {
-        "column": 32,
+        "column": 48,
         "row": 104,
         "count": 7,
         "seconds": 0.25
       },
       "death": {
-        "column": 32,
+        "column": 48,
         "row": 112,
         "count": 16,
         "seconds": 0.72

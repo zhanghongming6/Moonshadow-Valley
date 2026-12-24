@@ -532,7 +532,7 @@ function drawActor(e){
   box(x-10,y-e.size-5,Math.ceil((e.expires-t)*20/16),1,t<empowered?'#ffe68d':'#64eeff')
   return
  }
- const w=e.size-3,top=Math.max(3,y-(e===hero?64:e.kind==='boss'?60:e.size+10))
+ const w=e.size-3,top=Math.max(3,y-(e===hero?71:e.kind==='boss'?60:e.size+10))
  box(x-w/2-1,top-1,w+2,5,ink.k);box(x-w/2,top,w,3,'#49364d')
  box(x-w/2,top,Math.ceil(w*e.hp/e.max),3,e===hero?'#60f6bc':roles[e.kind].color)
  if(e.markUntil>t)textAt(e.element,x+w/2+7,top+4,colors[e.element],9)
