@@ -545,16 +545,18 @@ function paint(){
   }
  }
  charge();drawArrows();drawCompanions()
- FX.clearFrame(frame)
- for(const p of shots)p.fx?.draw(frame)
- for(const v of visuals)v.item.draw(frame)
- const img=c.getImageData(0,0,W,H)
- const base=dim.checked?img.data.slice():null
- FX.composite(frame,img.data,new Uint32Array(img.data.buffer))
- if(base)for(let i=0;i<img.data.length;i+=4){
-  for(let j=i;j<i+3;j++)img.data[j]=base[j]+(img.data[j]-base[j])*.35
+ if(visuals.length||shots.some(p=>p.fx)){
+  FX.clearFrame(frame)
+  for(const p of shots)p.fx?.draw(frame)
+  for(const v of visuals)v.item.draw(frame)
+  const img=c.getImageData(0,0,W,H)
+  const base=dim.checked?img.data.slice():null
+  FX.composite(frame,img.data,new Uint32Array(img.data.buffer))
+  if(base)for(let i=0;i<img.data.length;i+=4){
+   for(let j=i;j<i+3;j++)img.data[j]=base[j]+(img.data[j]-base[j])*.35
+  }
+  c.putImageData(img,0,0)
  }
- c.putImageData(img,0,0)
  if(!over)enemyEffects()
  drawLabels()
  if(!over)drawWindups()

@@ -1,6 +1,6 @@
 # 月影谷 · 十二月印
 
-单人俯视角像素动作游戏 · v0.3 · 中文桌面浏览器
+单人俯视角像素动作游戏 · v0.4 · 中文桌面浏览器
 
 [下载单文件游戏](https://raw.githubusercontent.com/zhanghongming6/Moonshadow-Valley/main/index.html)（右键另存为 index.html，双击打开） · [游戏开发文档](docs/design.md) · [60 种怪物图集](art/monsters.png)
 
@@ -10,7 +10,15 @@
 
 ![关卡入口](docs/start.jpg)
 
-## v0.3 · 战斗反馈
+## v0.4 · 山谷的十二种天气
+
+六职业和 60 种怪物重新生成了战斗图集。打开怪物图鉴可对照原画查看五种动作。场景增加随风起伏的植被、桥灯、晶体光晕、投影、雨雪和飘叶。底部「天气」独立开关粒子，「减少动态与顿帧」同时静止环境动画。
+
+![六职业正背面](docs/heroes.png)
+
+按 [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/2edd54a2af7234030770e862b155057df79988be) 的 Level Design、Shader Programming 与 Web Game Playtest 方法，在可达性检查后布置装饰，用统一场景坐标计算光影，并在离线浏览器验收。
+
+## 战斗反馈
 
 采用 awesome-gamedev-agent-skills 的 Game Feel 分级反馈。蓄力进度、打断提示和伤害数字随战斗事件显示。画面下方可调整震动、减少动态与顿帧、弱化技能闪光，偏好保存在浏览器。弱化选项仅降低战斗中 PixelFX 的混合强度，图鉴、特效预览和帧内高光仍保留。
 
@@ -30,3 +38,20 @@
 - 重新生成 57 套程序动画需 Pillow 10+。运行 `python src/creatures.py`、`python tests/frames.py`、`python build.py`。
 - 设计与验收使用 [gamedev-skills / awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/2edd54a2af7234030770e862b155057df79988be) 的 Game Docs、Game Loop、Level Design、Web Game Playtest，具体应用见开发文档。
 - 特效使用 [PixelFX](https://github.com/patch-gg/pixelfx)，见 [许可](src/LICENSE) 和 [致谢](src/NOTICE.md)。像素生成器来自 [Pixel Forge](https://github.com/KodoRe/pixel-forge)（MIT，KodoRe，许可条款见 src/LICENSE）。怪物图集取自项目提供的 Moonshadow Valley 美术设定包，素材权利归原权利人。
+
+
+### v0.4 美术重建与检查
+
+在仓库根目录使用 Python 3.9+、Pillow 10+、Node.js、Playwright 和 Edge。按顺序运行以下命令。无需重新生成图片即可直接打开已提交的 index.html。
+
+```sh
+python src/frames.py
+python src/creatures.py
+python tests/frames.py
+python build.py
+node tests/scenery.cjs
+node tests/skills.cjs
+node tests/feel.cjs
+node tests/play.cjs
+node tests/live.cjs
+```

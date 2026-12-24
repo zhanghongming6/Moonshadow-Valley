@@ -28,9 +28,9 @@ const path=require('node:path')
    ctx.fillStyle='#ffdf9d';ctx.font='bold 15px system-ui';ctx.fillText((chapter+1)+' · '+valleys[chapter],x+9,y+19)
   }
   if(maps.size!==12||new Set(enemySkills.map(r=>r.fx)).size!==60)throw Error('duplicate')
-  chapter=0
+  chapter=0;enter()
   for(let i=0;i<60;i++){
-   enter();auto(false)
+   start();auto(false)
    const r=enemySkills[i]
    if(!effects[r.fx])throw Error(r.fx)
    const e=actor(76,152,120,36,39,i>=48?'boss':ranged.has(i)?'eye':'beast')

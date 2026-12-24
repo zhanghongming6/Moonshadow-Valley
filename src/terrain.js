@@ -87,6 +87,15 @@ function landmark(x,y,type){
   const h=type==='pillar'?42:27
   box(x-11,y-h,22,h,'#201933');box(x-8,y-h,13,h,'#675980');box(x-6,y-h,3,h,'#aa9bbb')
   for(const k of [0,-h]){box(x-15,y+k-5,30,7,'#302843');box(x-13,y+k-5,26,2,col)}
+  for(let j=-1;j<=1;j++){
+   box(x+5*j-1,y-h+3,2,h-7,'#373351')
+   box(x+5*j-2,y-h+4,1,h-9,'#bba3c7')
+  }
+  for(const k of [-h+2,-7]){
+   box(x-10,y+k,19,3,'#39223b');box(x-10,y+k,19,1,col)
+   for(const j of [-7,0,7])box(x+j,y+k-1,2,3,'#ffe3a6')
+  }
+  if(type==='pillar'){oval(x,y-22,5,7,'#392338');oval(x,y-22,3,5,col);box(x-1,y-25,1,4,'#fff7cf')}
   if(type==='moon'){oval(x,y-41,10,10,'#ffefb1');oval(x+4,y-44,9,9,'#27214b')}
   if(type==='grave'){box(x-1,y-23,3,15,col);box(x-5,y-19,11,3,col)}
  }else if(type==='flame'||type==='basalt'){
@@ -156,19 +165,23 @@ function landscape(){
    [i,i+1,i-1,i+cols,i-cols].some(k=>water[k])||
    props.some(([a,b])=>Math.hypot(x-a,(y-b+4)*1.25)<19)
  }
- bg=c.getImageData(0,0,W,H)
+ dress(water)
 }
 function ground(){
  c.putImageData(bg,0,0)
  const col='#'+regions[chapter][3]
- for(const [x,y,n] of ripples)box(x+Math.sin(t*2+y)*3,y,n,1,col)
- for(let i=0;i<48;i++){
-  const x=(i*79+t*6)%W,y=(i*47+H+t*(chapter===8?17:-8)%H)%H
-  box(x,y,chapter===8?2:1,chapter===4?3:2,chapter===8?'#ffffff':col)
- }
+ for(const [x,y,n] of ripples)box(x+Math.sin((calm.checked?0:t)*2+y)*3,y,n,1,col)
+ ambient()
 }
 function drawTree(o){
  c.save()
  if([hero,...enemies,...allies].some(e=>e.hp&&e.y<o.y&&e.y>o.y-55&&Math.abs(e.x-o.x)<33))c.globalAlpha=.36
- landmark(o.x,o.y,o.type);c.restore()
+ c.translate(o.x,o.y)
+ if(o.type==='tree'&&!calm.checked)c.transform(1,0,.032*Math.sin(t*1.9+o.x*.03),1,0,0)
+ c.drawImage(o.sprite,-36,-64)
+ if(o.type==='flame'||o.type==='basalt'){
+  const k=calm.checked?0:Math.sin(t*6+o.x)
+  glow(0,-12,22,'#ff6d1c',.33+k*.11)
+  box(k*2,-23-k*3,2,5,'#ffe49b')
+ };c.restore()
 }

@@ -26,7 +26,7 @@
 <nav id="jobs"><button data-job="warrior">⚔ 战士 J</button><button data-job="mage">✦ 法师 K</button><button data-job="archer">➶ 弓箭手 L</button><button data-job="assassin">刺客 U</button><button data-job="summoner">召唤师 I</button><button data-job="paladin">圣骑士 O</button><button id="catalog">✧ 特效库 · 244</button></nav>
 <canvas width="480"  height="288" id="view"></canvas>
 <nav><button class="spell"><i style="--c:#76ddff">❄</i>1 冰霜新星</button><button class="spell"><i style="--c:#ff9266">✹</i>2 烈焰爆破</button><button class="spell"><i style="--c:#ffe988">ϟ</i>3 雷击</button><small id="hint"></small><output id="timer"></output><span></span><button id="auto" class="on">● 自动战斗</button></nav>
-<footer id="chapter"></footer><footer>WASD 移动　·　1 / 2 / 3 施法　·　点击瞄准　·　蓝环为友军，金环为强化<span>PixelForge　×　PixelArt　×　PixelFX</span></footer><div id="feel"><label>震动强度 <input id="shake" type="range" min="0" max="100" value="60" step="5"><output id="strength"></output></label><label><input type="checkbox" id="calm">减少动态与顿帧</label><label><input type="checkbox" id="dim">弱化技能闪光</label></div></main>
+<footer id="chapter"></footer><footer>WASD 移动　·　1 / 2 / 3 施法　·　点击瞄准　·　蓝环为友军，金环为强化<span>PixelForge　×　PixelArt　×　PixelFX</span></footer><div id="feel"><label>震动强度 <input id="shake" type="range" min="0" max="100" value="60" step="5"><output id="strength"></output></label><label><input type="checkbox" id="calm">减少动态与顿帧</label><label><input type="checkbox" id="dim">弱化技能闪光</label><label><input type="checkbox" id="weather" checked>天气 · <output id="climate"></output></label></div></main>
 <dialog id="library"><header><b>PIXELFX / 244</b><button id="close">返回战斗 ×</button></header>
 <nav><select id="group" aria-label="分类"></select><select id="effect" aria-label="特效"></select><button id="forward">下一个 →</button></nav>
 <canvas id="stage"></canvas><div id="stats"></div><p>仅叠加视觉效果，保留原技能命中与伤害。部分全屏或角色特效以原始尺寸播放。</p>
@@ -47,6 +47,7 @@ function sprite(kind,n,x,y,params,colors){
 }
 @TERRAIN@
 @FEEL@
+@SCENERY@
 @VIEWER@
 @SKILLS@
 @CAMPAIGN@

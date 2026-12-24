@@ -301,6 +301,15 @@ def pose(kind,action,i,count,direction,texture):
                 if moon:
                     ribbon(off(head,-sign*9,4),off(head,0,2),off(head,sign*6,-6),4,violet)
                     dot(off(head,-sign*8,5),2,2,G)
+            if not knight and not death and not hurt and not (idle and i==11):
+                for n in (-1,1):
+                    if dy<.12 and n<0:continue
+                    eye=off(face,dx+n*dy*3,0)
+                    pen.point(off(eye,0,1),M if mage or moon else gold[2])
+                    pen.point(off(eye,0,-1),W)
+                if dy>.5:
+                    line(off(face,-1,3),off(face,1,3),1,'#ac5653')
+                    for n in (-1,1):pen.point(off(face,n*4,2),'#f49873')
             if holy:line(off(mask,0,-7),off(mask,0,-10),2,G)
         if mage or rogue:
             if dy<=0:scarf()
@@ -311,6 +320,43 @@ def pose(kind,action,i,count,direction,texture):
                 line(off(p,side*9,-2),off(p,0,3),5,ivory[3])
                 line(off(p,side*9,0),off(p,0,5),1,G)
             dot(off(p,0,2),1,1,G)
+        # Raised seams and fittings follow the same head and belt sockets as the rig.
+        accent={'warrior':'#72e7ff','paladin':'#fff2a5','mage':'#7bffea','archer':'#cbff76','assassin':'#ff6f72','summoner':'#e18eff'}[kind]
+        if metal:
+            for k in (-1,1):
+                p=off(head,k*9,-5)
+                line(off(p,-k*4,-4),off(p,k,1),2,steel[1])
+                line(off(p,-k*4,-5),off(p,k,0),1,steel[3])
+                dot(off(p,0,2),1,1,gold[1]);pen.point(off(p,0,1),W)
+            if knight:
+                shape(head,[(-3,-11),(0,-14),(3,-11),(0,-5)],G)
+                dot(off(head,0,-10),1,2,accent)
+            else:
+                for side in (-1,1):
+                    line(off(head,side*4,-8),off(head,side*9,-11),1,W)
+        else:
+            edge=violet if moon else cloth
+            for n in (-1,1):
+                line(off(head,n*10,-4),off(head,n*6,-9),1,edge[3])
+                line(off(head,n*6,-9),off(head,n*2,-10),1,edge[2])
+            clasp=off(head,-sign*9,-4)
+            if ranger:
+                for j in range(3):
+                    tip=off(clasp,-sign*(4+j*2),-9+j*4+wind)
+                    rod(clasp,tip,2,green[3]);line(clasp,tip,1,'#e2ec87')
+            if rogue:
+                for j in range(3):line(off(clasp,j*2,-3),off(clasp,j*2-2,0),1,G)
+            if moon or mage:
+                star(clasp,4,G);dot(clasp,1,1,accent)
+                for j in range(3):pen.point(off(head,j*3-3,-9+abs(j-1)),W)
+        if dy>=0:
+            badge=body(0,7,19)
+            line(off(badge,-6,-1),off(badge,6,-1),1,leather[3])
+            for k in (-5,-3,3,5):pen.point(off(badge,k,0),G)
+            shape(badge,[(0,-3),(3,0),(0,3),(-3,0)],G)
+            dot(badge,1,1,accent);pen.point(off(badge,0,-1),W)
+        elif not metal:
+            for k in (-1,1):line(off(head,k*5,6),off(head,0,9),1,gold[2])
         for side in [-1,1]:
             if near(side) and not (holy and side<0 and not attack):weapon(side)
 
@@ -329,6 +375,9 @@ def pose(kind,action,i,count,direction,texture):
             rod(at(s*6,0,h-6),foot,2,pink[0]);ball(foot,4,3,pink)
         center=at(0,0,h)
         ball(center,15,11,pink)
+        for side in (-1,1):
+            for j in range(3):
+                dot(off(center,side*(8+j*2),-6+j*2),1,1,pink[3])
         if dy>=-.01:
             eye=off(center,8*dx,1+dy)
             dot(eye,7 if dy<.1 else 10,6,K)
@@ -422,6 +471,13 @@ def pose(kind,action,i,count,direction,texture):
             if -dx*side>=-.1:fist(side)
         if attack:
             for j in range(10):dot(at(j*4-18,0,(i*3+j*7)%38+4),1,1,hot if j%2 else G)
+    if kind in ('boss','eye'):
+        palette=('#ffae3a','#fff5a2') if kind=='boss' else ('#91fff2','#f3ffe4')
+        hub=head if kind=='boss' else at(0,0,18+wind*2)
+        for j in (-1,1):
+            for k in range(3):
+                dot(off(hub,j*(7+k),-6+k*3),1,1,palette[0])
+                pen.point(off(hub,j*(7+k),-7+k*3),palette[1])
     # A dark silhouette keeps cloth and limbs legible against saturated terrain.
     matte=Image.new('RGBA',im.size,K)
     matte.putalpha(im.getchannel('A').filter(ImageFilter.MaxFilter(3)))
@@ -479,3 +535,11 @@ def bake(path):
 
 
 
+
+if __name__=='__main__':
+    import json
+    from pathlib import Path
+    art=Path(__file__).resolve().parents[1]/'art'
+    png,metadata=bake(None)
+    (art/'actors.png').write_bytes(png)
+    (art/'actors.json').write_text(json.dumps(metadata,indent=2),encoding='utf8')

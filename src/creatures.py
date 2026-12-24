@@ -106,6 +106,14 @@ def frame(idx,d,action,i):
         X,Y=point(x,y,h)
         b=max(1,round(b*(1-death*.8)))
         draw.ellipse((X-r,Y-b,X+r,Y+b),fill=col,outline=outline)
+        if r>=4 and b>=4 and col!=ink:
+            rgb=ImageColor.getrgb(col) if isinstance(col,str) else col
+            shadow=tuple(round(u*.68) for u in rgb)
+            sheen=tuple(min(255,round(u*1.12+22)) for u in rgb)
+            bounds=(X-r+1,Y-b+1,X+r-1,Y+b-1)
+            draw.arc(bounds,5,134,shadow,2 if r>6 else 1)
+            draw.arc(bounds,204,295,sheen,1)
+            if r>=7:draw.line((X-r//2,Y-b+3,X-r//2+2,Y-b+3),sheen)
     def bar(p,q,col,w=3):
         pair=[point(*p),point(*q)]
         draw.line(pair,ink,w+2);draw.line(pair,col,w)
@@ -119,6 +127,12 @@ def frame(idx,d,action,i):
                 u=x+side*r*.42
                 ball(u,y+r*.55,h+2,2,3,ink)
                 ball(u,y+r*.55,h+3,1,1,accent,None)
+                X,Y=point(u,y+r*.55,h+2)
+                draw.point((X-1,Y-2),'#fffce8')
+                draw.line((X-1,Y+2,X+1,Y+2),accent)
+                if kind in ('quad','bug','stone','man'):
+                    draw.line((X-side,Y-2,X+side*3,Y-4),ink,2)
+                    draw.point((X+side*2,Y-4),hi)
             if attack>0:ball(x,y+r*.72,h-2,3,2,'#e9506a')
         else:
             for k in range(3):bar((x-3+k*3,y-r*.52,h+4),(x-2+k*3,y-r*.53,h),hi,1)
@@ -135,6 +149,8 @@ def frame(idx,d,action,i):
                 tip=z+6+flap-j*15
                 poly([(s*4,0,z+4),(s*14,-3,z+12-j*9),(s*23,-7,tip),(s*19,-5,tip-10),(s*13,-3,z-5),(s*5,0,z-3)],main if not j else dark)
                 bar((s*7,0,z+2),(s*20,-5,tip),accent,2)
+                for k in range(3):
+                    bar((s*(9+k*3),-4,z+3-j*9),(s*(11+k*4),-5,tip-6-k),hi,1)
                 if part in ('moth','owl','plume'):gem(s*15,-4,tip-3,3,accent)
                 if part in ('flame','plume','dragon'):poly([(s*8,-4,z),(s*18,-14,z-10+flap),(s*13,-5,z+2)],accent)
         elif kind=='bug':
@@ -181,6 +197,20 @@ def frame(idx,d,action,i):
             for j in range(-2,3):
                 h=z+8-abs(j)*2
                 poly([(j*5-4,-2,h),(j*6,-5,h+(11 if part in ('thorn','spikes','ice','crystal') else 5)),(j*5+3,0,h)],accent if j%2 else hi)
+        if kind in ('bug','stone','quad','wood','coil'):
+            for k in (-1,1):
+                for j in range(3):
+                    q=(k*(r-3+j%2),-2,z+5-j*4)
+                    bar(q,(q[0]-k*3,-2,q[2]-2),hi if j!=1 else accent,1)
+        if kind in ('man','shade'):
+            for k in (-1,1):
+                bar((k*8,3,z+2),(0,6,z-3),accent,1)
+                ball(k*7,1,z+2,4,3,main)
+            gem(0,6,z-4,3,accent)
+        if kind=='gel':
+            for j in range(4):
+                ball(10*(-1)**j,2,z+4-j*3,2,2,hi,None)
+                ball(10*(-1)**j,2,z+5-j*3,1,1,'#fffada',None)
         if kind=='orb':
             gem(0,6,z+2,8 if fy>=0 else 4,accent)
             if fy>=0:ball(0,7,z+2,2,5,ink)
@@ -209,6 +239,10 @@ def frame(idx,d,action,i):
                 poly([(12,5,40),(-6,5,42),(-13,6,32),(5,6,36),(13,5,35)],'#ded9ff')
     limbs(-far)
     # Species details above the torso, independently posed on the release key.
+    if part in ('moth','plume','crown','twins','crest','dragon','moon','sickle'):
+        for side in (-1,1):
+            bar((side*3,1,z+10),(side*6,-1,z+17),accent,1)
+        gem(0,3,z+14,3,accent)
     if part=='blade':
         for side in [-1,1]:
             poly([(13*side,8,z),(17*side,12,z+12),(8*side,19+attack,z+5),(14*side,11,z+7)],accent)
