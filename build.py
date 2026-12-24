@@ -4,7 +4,7 @@ root=Path(__file__).resolve().parent
 def read(path):
     return (root/path).read_text('utf-8-sig')
 html=read('src/scene.html')
-for key,file in dict(TACTICS="tactics.js",COMBAT="combat.js",SCENERY="scenery.js",FEEL="feel.js",VIEWER="viewer.js",SKILLS='skills.js',FORGE='pixel-forge.js',FX='effects.bundle.js',LICENSE='LICENSE',NOTICE='NOTICE.md',TERRAIN='terrain.js',BATTLE='battle.js',CAMPAIGN='campaign.js').items():
+for key,file in dict(RPG="progression.js",WORKSHOP="workshop.js",TACTICS="tactics.js",COMBAT="combat.js",SCENERY="scenery.js",FEEL="feel.js",VIEWER="viewer.js",SKILLS='skills.js',FORGE='pixel-forge.js',FX='effects.bundle.js',LICENSE='LICENSE',NOTICE='NOTICE.md',TERRAIN='terrain.js',BATTLE='battle.js',CAMPAIGN='campaign.js').items():
     html=html.replace('@'+key+'@',read('src/'+file))
 html=html.replace('@RIGS@',read('art/rigs.json'))
 for key,file in [('ATLAS','actors'),('MOBS','monsters')]+[(f'RIG{i}',f'rigs{i}') for i in range(6)]:

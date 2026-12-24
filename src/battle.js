@@ -45,7 +45,7 @@ function selectJob(id){
  job=id
  if(changed){mode=0;chain={progress:0,end:0}}
  if(hero&&hero.hp&&!over&&changed){
-  hero.kind=id;hero.attack=-5;hero.travel=0
+  hero.kind=id;hero.attack=-5;hero.travel=0;persist();refreshHero()
   swingFX=[];shots=shots.filter(p=>p.when<=t)
   sparkle('arcane/blink-in',hero.x,hero.y)
  }
@@ -84,11 +84,12 @@ function conjure(q){
  const kind=q.i===0?'beast':'eye'
  let ally=allies.find(a=>a.kind===kind)
  if(!ally){
-  ally=actor(hero.x,hero.y,kind==='eye'?52:86,kind==='eye'?30:28,78,kind)
+  ally=actor(hero.x,hero.y,(kind==='eye'?52:86)+attributes('summoner').petLife,kind==='eye'?30:28,78,kind)
   ally.friendly=true
   moveBy(ally,-q.dy*(q.i?18:-18),q.dx*(q.i?18:-18))
   allies.push(ally)
  }
+ ally.max=(kind==='eye'?52:86)+attributes('summoner').petLife
  ally.hp=Math.min(ally.max,ally.hp+18)
  ally.expires=t+16;ally.power=q.skill[3]
  sparkle(q.skill[1],ally.x,ally.y,{light:.65})
@@ -146,7 +147,7 @@ function specialAttack(q){
  if(q.bonus)sparkle(q.bonus,a,b)
  if(q.job==='summoner'){
   if(i<2){conjure(q);return}
-  empowered=t+4
+  empowered=t+4+attributes('summoner').duration
   sparkle(skill[1],a,b)
   for(const ally of allies)sparkle('holy/blessing',ally.x,ally.y)
   for(const e of enemies)if(e.hp&&Math.hypot(e.x-a,e.y-b)<=50)damage(e,skill[3],q)
@@ -174,7 +175,7 @@ function specialAttack(q){
  }
  if(i===1)ward=t+2.2
  if(i===2){
-  const heal=Math.min(24,hero.max-hero.hp)
+  const heal=Math.min(24+attributes('paladin').heal,hero.max-hero.hp)
   hero.hp+=heal
   if(heal)labels.push({x:hero.x,y:hero.y-59,n:heal,time:t,heal:true})
  }
@@ -291,7 +292,7 @@ function autoApproach(dt){
  if(!e||t-hero.attack<.46||t-hero.hurt<.25)return
  const d=Math.hypot(hero.x-e.x,hero.y-e.y)
  if(d<(meleeJob()?30:174)&&clear(hero.x,hero.y,e.x,e.y))return
- route(e);hero.speed=jobs[job].speed;hero.walk=true
+ route(e);hero.speed=jobs[job].speed*(1+attributes().speed/100);hero.walk=true
  chase(hero,dt,e)
 }
 
@@ -312,8 +313,8 @@ function actor(x,y,max,size,speed,kind="mage"){
 function start(){
  resetFeedback();resetCombat()
  t=0;next=.55;ready=0;over=null;paused=false
- hero=actor(98,152,150+growth.life*25,40,0,job)
- place(hero);arrows=[];visuals=[];swingFX=[];allies=[];orbs=[];ward=0;empowered=0
+ hero=actor(98,152,maxHealth(),40,0,job)
+ updateLevel();place(hero);arrows=[];visuals=[];swingFX=[];allies=[];orbs=[];ward=0;empowered=0
  enemies=wave(false)
  bolts=[];bursts=[];shots=[];labels=[];keys.clear();$('pause').textContent='Ⅱ 暂停'
  buttons.forEach((el,j)=>el.classList.toggle('on',mode===j))
@@ -334,7 +335,7 @@ function cast(i,a,b){
   if(e){a=e.x;b=e.y}
  }
  a=Math.round(Math.max(4,Math.min(W-4,a)));b=Math.round(Math.max(4,Math.min(H-4,b)))
- mode=i;ready=t+jobs[job].skills[i][4];showSkill();hero.attack=t;turn(hero,a-hero.x,b-hero.y)
+ mode=i;ready=t+jobs[job].skills[i][4]*(1-attributes().haste/100);showSkill();hero.attack=t;turn(hero,a-hero.x,b-hero.y)
  buttons.forEach((el,j)=>el.classList.toggle('on',i===j))
  if(job!=='mage'){queueWeapon(i,a,b,jobs[job].skills[i]);return}
  const skill=spells[i]
@@ -352,6 +353,7 @@ function damage(e,n,source){
    if(e.hp-n<=floor){phaseChange=true;n=e.hp-floor}
   }
  }
+ if(e===hero)n=Math.max(1,Math.round(n*(1-attributes().guard/100)))
  if(e===hero&&t<ward){n=Math.round(n*.4);sparkle('impacts/shield-block',e.x,e.y)}
  if(e!==hero)addThreat(e,source.attacker||hero,Math.min(n,e.hp))
  const interrupt=!!e.pending&&n<e.hp
@@ -360,7 +362,7 @@ function damage(e,n,source){
  labels.at(-1).tag=tag
  if(phaseChange)transitionBoss(e)
  if(e===hero){swingFX=[];shots=shots.filter(p=>p.when<=t)}
- if(!e.hp){e.death=t;sparkle('spawn/soul-rise',e.x,e.y)}
+ if(!e.hp){e.death=t;sparkle('spawn/soul-rise',e.x,e.y);if(e!==hero)award(e,source)}
 }
 const roles={
  beast:{reach:25,windup:.42,cool:1.55,damage:14,color:'#ff91de'},
@@ -456,7 +458,7 @@ function update(dt){
  else if(automatic&&job!=='mage')autoApproach(dt)
  else if(hero.walk){
   turn(hero,mx,my)
-  const speed=dt*(automatic?46:jobs[job].speed)/Math.hypot(mx,my)
+  const speed=dt*(automatic?46:jobs[job].speed*(1+attributes().speed/100))/Math.hypot(mx,my)
   moveBy(hero,mx*speed,my*speed)
  }
  route()
@@ -591,6 +593,7 @@ $('retry').onclick=()=>{auto(false);start()}
 v.onclick=e=>manual(mode,Math.round(e.offsetX*W/v.clientWidth),Math.round(e.offsetY*H/v.clientHeight))
 onkeydown=e=>{
  if(library.open||book.open)return
+ if(e.code==='KeyB'&&!e.repeat&&!over){workshop();return}
  if(e.key==='Shift'){if(!e.repeat)dodge();return}
  const id={KeyJ:'warrior',KeyK:'mage',KeyL:'archer',KeyU:'assassin',KeyI:'summoner',KeyO:'paladin'}[e.code]
  if(id){selectJob(id);return}
@@ -650,7 +653,7 @@ $('equip').onclick=()=>{extra[job+mode]=list.value;showSkill();library.close()}
 $('restore').onclick=()=>{delete extra[job+mode];showSkill();library.close()}
 $('close').onclick=()=>library.close()
 document.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>selectJob(b.dataset.job))
-selectJob(job)
+readSave();selectJob(job)
 
 
 

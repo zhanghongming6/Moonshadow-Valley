@@ -29,7 +29,19 @@
 #guide{padding:5px 9px;color:#ffdf94}
 .manual{text-align:left;overflow:auto;font-size:14px}.manual table{width:100%;color:#bde6f7;border-collapse:collapse}
 .manual td,.manual th{border-bottom:1px solid #374764;padding:6px 2px}.manual th{color:#ffedbc}
-</style><dialog id="book"></dialog><main><header><div><b>◆ MOONSHADOW VALLEY</b><h1>月影谷 <small>十二月印</small></h1></div><span id="health" style="color:#98ffe0;font-size:14px"></span><button id="retry">重新挑战</button><button id="map">怪物图鉴</button><button id="pause">Ⅱ 暂停</button></header>
+#level{font-size:12px;padding:8px;color:#ffdf97}#level.unsaved{border-color:#f46d73}
+#book #workshop{font-size:13px;color:#b9cae6}
+#book #workshop button{font-size:13px;margin:3px;padding:8px 10px}
+#workshop .summary{background:#10152c;padding:12px;margin:10px auto;color:#ffde9d;border-radius:6px;line-height:1.7}
+#workshop .branches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px auto}
+.socket,.branch{background:#161e35;border:1px solid #435574;border-radius:7px;padding:10px 3px}
+#book #workshop .branch button{width:95%;line-height:1.9}
+#workshop button:disabled{opacity:.62;cursor:default}
+#workshop .legend{color:#99adca;font-size:12px;margin:6px}#workshop .empty{color:#8296bc;padding:10px 2px}
+.loot{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #334362;text-align:left;line-height:1.7;padding:6px}
+.loot button{flex-shrink:0}
+@media(max-width:640px){#workshop .branches{grid-template-columns:1fr}#book{padding:12px}}
+</style><dialog id="book"></dialog><main><header><div><b>◆ MOONSHADOW VALLEY</b><h1>月影谷 <small>十二月印</small></h1></div><span id="health" style="color:#98ffe0;font-size:14px"></span><button id="level"></button><button id="retry">重新挑战</button><button id="map">怪物图鉴</button><button id="pause">Ⅱ 暂停</button></header>
 <nav id="jobs"><button data-job="warrior">⚔ 战士 J</button><button data-job="mage">✦ 法师 K</button><button data-job="archer">➶ 弓箭手 L</button><button data-job="assassin">刺客 U</button><button data-job="summoner">召唤师 I</button><button data-job="paladin">圣骑士 O</button><button id="catalog">✧ 特效库 · 244</button></nav>
 <div id="combat"><b id="comboName"></b><em id="link0"></em><em id="link1"></em><em id="link2"></em><progress id="window" max="1" value="0"></progress><output id="hits"></output><output id="event"></output><button id="guide">战斗手册</button><button id="dodge">Shift 翻滚</button></div>
 <canvas width="480"   height="288" id="view"></canvas>
@@ -61,5 +73,7 @@ function sprite(kind,n,x,y,params,colors){
 @TACTICS@
 @COMBAT@
 @CAMPAIGN@
+@RPG@
+@WORKSHOP@
 @BATTLE@
 </script></html>

@@ -1,6 +1,6 @@
 # 月影谷 · 十二月印
 
-单人俯视角像素动作游戏 · v0.6 · 中文桌面浏览器
+单人俯视角像素动作游戏 · v0.7 · 中文桌面浏览器
 
 [下载单文件游戏](https://raw.githubusercontent.com/zhanghongming6/Moonshadow-Valley/main/index.html)（右键另存为 index.html，双击打开） · [游戏开发文档](docs/design.md) · [60 种怪物图集](art/monsters.png)
 
@@ -10,7 +10,18 @@
 
 ![关卡入口](docs/start.jpg)
 
-## v0.6 · 怪物战术
+## v0.7 · 六份独立的职业成长
+
+按 **B** 或点击等级按钮打开旅者行囊。六职业分别练级、穿戴和加点。通关后选择新旅程保留全部职业成长，重置关卡与祝福。Boss 必掉精良以上装备，背包按获得时间倒序排列，点职业名可查看其他职业，不会改变当前战斗职业。
+
+![职业背包](docs/inventory.jpg)
+![职业技能树](docs/tree.jpg)
+
+**备份进度**　行囊 → 存档 → 导出存档。在另一台设备、浏览器或文件路径打开游戏时可导入 JSON。浏览器保存的是当前关卡起点和永久成长，战斗中途读档会重新开始本关。相同存储范围内自动读取 v0.6 关卡与祝福。
+
+[经验、装备和六职业专精表](docs/progression.md) · 本轮采用 awesome-gamedev-agent-skills 的 RPG、Save Systems、Game UI/UX 工作流。
+
+## 怪物战术
 
 勾选画面底部的「战术观察」。金色虚线指向玩家，青色虚线指向召唤物。敌人脚下显示战术分工和当前行动。在图鉴里点击怪物可以查看它的战斗偏好。翼兽与魔眼能吸引火力，也会受伤和阵亡。
 
@@ -69,6 +80,7 @@ python tests/frames.py
 python build.py
 node tests/scenery.cjs
 node tests/skills.cjs
+node tests/progression.cjs
 node tests/tactics.cjs
 node tests/combat.cjs
 node tests/feel.cjs

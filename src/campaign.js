@@ -8,18 +8,7 @@ const rigClips=@RIGS@
 const rigs=['@RIG0@','@RIG1@','@RIG2@','@RIG3@','@RIG4@','@RIG5@'].map(data=>{
  const img=new Image();img.src='data:image/png;base64,'+data;return img
 })
-const saveKey='moonshadow-v1'
 let chapter=0,growth={life:0,power:0},saved=true
-try{
- const data=JSON.parse(localStorage.getItem(saveKey))
- if(data&&Number.isInteger(data.chapter)&&groups[data.chapter]&&[data.life,data.power].every(n=>Number.isInteger(n)&&n>=0)&&data.life+data.power===data.chapter){
-  chapter=data.chapter;growth={life:data.life,power:data.power}
- }
-}catch{saved=false}
-function persist(){
- try{localStorage.setItem(saveKey,JSON.stringify({chapter,...growth}))}
- catch{saved=false}
-}
 function place(e){
  if(free(e.x,e.y))return
  for(let r=4;r<160;r+=4)for(let dx=-r;dx<=r;dx+=4)for(let dy=-r;dy<=r;dy+=4){
@@ -68,7 +57,7 @@ function card(id){
  return '<figure class="'+(id>=48?'lord':'')+'"><i style="background-position:'+id%10*100/9+'% '+Math.floor(id/10)*20+'%"></i>'+roster[id]+'<small>'+(id>=48?'守印者':ranged.has(id)?'远程':'近战')+' · '+enemySkills[id].name+'</small></figure>'
 }
 function home(){
- panel('月影谷 · 十二月印','<p>月亮落入河底，整座山谷困在了同一个夜晚。<br>渡过双桥，唤醒十二位守印者，让黎明重新抵达。</p><section>'+[...groups[chapter],48+chapter].map(card).join('')+'</section><p>第 '+(chapter+1)+' 关　'+valleys[chapter]+'　 /　生命 '+hero.max+'　伤害 +'+growth.power*12+'%</p>',[[chapter?'继续远征':'踏入山谷',()=>book.close()],['图鉴 · 60',()=>gallery(0,home)]])
+ panel('月影谷 · 十二月印','<p>月亮落入河底，整座山谷困在了同一个夜晚。<br>渡过双桥，唤醒十二位守印者，让黎明重新抵达。</p><section>'+[...groups[chapter],48+chapter].map(card).join('')+'</section><p>第 '+(chapter+1)+' 关　'+valleys[chapter]+'　 /　生命 '+hero.max+'　伤害 +'+growth.power*12+'%　·　第 '+journey+' 周目　'+saveMessage+'</p>',[[chapter?'继续远征':'踏入山谷',()=>book.close()],['图鉴 · 60',()=>gallery(0,home)],['旅者行囊',()=>workshop(job,'bag',home)]])
 }
 function gallery(page,back=()=>book.close()){
  const cards=roster.map((_,i)=>i).slice(page*12,page*12+12).map(card).join('')
@@ -85,8 +74,9 @@ function settle(){
   hero.hp=Math.min(hero.max,hero.hp+35);return
  }
  function replay(){book.close();enter()}
- if(!over.win)return panel('月光渐隐','<p>'+valleys[chapter]+' · 月印仍在。重试将从本关第一波开始。</p>',[['重试本关',replay]])
- if(chapter===11)return panel('天亮了','<section>'+card(59)+'</section><p>十二枚月印在水面拼成一轮满月。月蛾收拢翅膀，河水终于映出晨光。<br>十二关通关　·　六十种生灵已唤醒</p>',[['新旅程',()=>{chapter=0;growth={life:0,power:0};persist();replay();home()}]])
+ const bag=['查看战利品',()=>workshop(job,'bag',settle)]
+ if(!over.win)return panel('月光渐隐','<p>'+valleys[chapter]+' · 月印仍在。重试将从本关第一波开始。</p>',[['重试本关',replay],bag])
+ if(chapter===11)return panel('天亮了','<section>'+card(59)+'</section><p>十二枚月印在水面拼成一轮满月。月蛾收拢翅膀，河水终于映出晨光。<br>十二关通关　·　六十种生灵已唤醒<br>'+lastLoot+'　·　新周目保留六职业成长</p>',[['新旅程',()=>{journey++;chapter=0;growth={life:0,power:0};persist();replay();home()}],bag])
  function upgrade(key){growth[key]++;chapter++;persist();replay()}
- panel('收回第 '+(chapter+1)+' 枚月印','<section>'+card(48+chapter)+'</section><p>下一站　'+valleys[chapter+1]+'　·　选择一项祝福并满血出发</p>',[['月刃　伤害 +12%',()=>upgrade('power')],['星露　生命 +25',()=>upgrade('life')]])
+ panel('收回第 '+(chapter+1)+' 枚月印','<section>'+card(48+chapter)+'</section><p>获得 '+lastLoot+'<br>下一站　'+valleys[chapter+1]+'　·　选择一项祝福并满血出发</p>',[['月刃　伤害 +12%',()=>upgrade('power')],['星露　生命 +25',()=>upgrade('life')],bag])
 }
