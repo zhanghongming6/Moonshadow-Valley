@@ -28,6 +28,21 @@ for group in range(6):
    if len(dirs)<8:dupes.append((idx,act,len(dirs)))
 old=Image.open(root/'art/actors.png')
 meta=json.loads((root/'art/actors.json').read_text())['clips']
+for kind in list(meta)[:6]:
+ for action,clip in meta[kind].items():
+  directions=set()
+  for direction in range(8):
+   x,y=clip['column']*96,(clip['row']+direction)*96
+   frames=set()
+   for i in range(clip['count']):
+    tile=old.crop((x+i*96,y,x+i*96+96,y+96))
+    bounds=tile.getbbox()
+    assert bounds and min(bounds)>0 and max(bounds)<96,(kind,action,direction,i)
+    frames.add(tile.tobytes())
+   assert len(frames)>1,(kind,action,direction)
+   directions.add(frozenset(frames))
+  assert len(directions)==8,(kind,action,len(directions))
+print('6 heroes x 5 actions x 8 directions passed')
 for idx,kind in [(7,'beast'),(16,'eye'),(52,'boss')]:
  clip=meta[kind]['idle']
  x=clip['column']*96;y=(clip['row']+1)*96

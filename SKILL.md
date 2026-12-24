@@ -1,7 +1,11 @@
 ---
 name: moonshadow-valley
-description: Build or extend the offline 月影谷 campaign, 60 monster rigs, eight-direction sprite animations, custom PixelFX attacks and 12 collision-aware maps. Use for 月影谷、怪物八方向逐帧、怪物技能、关卡地图、图鉴、动态植被、天气光影、像素美术、翻滚连击、职业连招、暴击、元素反应、Boss 阶段、仇恨、夹击、伏击、战术观察、独立练级、装备与词条、职业技能树、多周目存档.
+description: 月影谷主菜单、职业选择、世界地图、角色属性、装备背包、技能树、关卡结算、主角团动画。Build or extend the offline 月影谷 campaign, 60 monster rigs, eight-direction sprite animations, custom PixelFX attacks and 12 collision-aware maps. Use for 月影谷、怪物八方向逐帧、怪物技能、关卡地图、图鉴、动态植被、天气光影、像素美术、翻滚连击、职业连招、暴击、元素反应、Boss 阶段、仇恨、夹击、伏击、战术观察、独立练级、装备与词条、职业技能树、多周目存档.
 ---
+
+## Moonshadow v0.8
+
+For the seven RPG screens use src/interface.js, src/interface.css, src/workshop.js and src/campaign.js in the campaign project. Keep preview choices separate from selectJob and never award loot on rendering results. Use art/party.png and art/relics.png for menus. Rebuild the landscape with python src/moonlight.py and animated heroes with python src/frames.py. Keep the 96 px pivot grid, hood silhouettes and visible weapons. Run python build.py, python tests/frames.py, node tests/interface.cjs, node tests/progression.cjs and node tests/play.cjs. Check all five actions and eight facings in the picker.
 
 # Moonshadow Valley
 

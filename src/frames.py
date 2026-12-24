@@ -273,44 +273,46 @@ def pose(kind,action,i,count,direction,texture):
             crescent(body(0,-10,43),11,sign)
             dot(body(0,-12,34),2,2,G)
             rod(body(0,-12,32),body(wind*4,-14,26),3,ivory[3])
-        ball(head,12,12,steel if metal else violet if moon else cloth)
-        if holy:
-            p=off(head,0,-6)
-            line(off(p,-9,1),off(p,9,1),2,G)
-            line(off(p,0,-5),off(p,0,3),2,G)
-        if moon:
-            p=off(head,-sign*8,3)
-            rod(p,off(p,-sign*3,5),1,G)
-            dot(off(p,-sign*3,6),2,2,gold[2])
+        # Broad silhouettes and a single dark face plane stay legible at play scale.
+        fabric=steel if metal else violet if moon else cloth
+        ball(head,14,13,fabric)
+        if not metal and not moon:
+            shape(head,[(-13,-3),(-10,-10),(-5,-13),(4,-13),(10,-10),(13,-4),(8,-6),(-2,-7)],fabric[2])
+            line(off(head,-8,-9),off(head,-2,-11),2,fabric[3])
+        if metal:
+            line(off(head,-11,-5),off(head,-5,-10),3,steel[3])
+            line(off(head,-5,-10),off(head,2,-11),2,W)
+            if holy:
+                line(off(head,-12,-4),off(head,12,-4),3,G)
+                line(off(head,0,-12),off(head,0,0),3,G)
         if dy>=-.01:
-            mask=off(head,dx*6,2)
+            mask=off(head,dx*6,3)
             if knight:
-                shape(mask,[(-8,-5),(5,-8),(8,-5),(8,5),(2,8),(-7,6)],steel[2])
-                line(off(mask,-7,-5),off(mask,5,-7),2,G)
-                for n in [-4,0,4]:line(off(mask,n,-2),off(mask,n,4),2,K)
-                dot(off(mask,-sign*8,-2),2,2,gold[2])
+                shape(mask,[(-10,-4),(1,-6),(6,-9),(10,-5),(10,6),(3,9),(-8,6)],steel[2])
+                line(off(mask,-8,-4),off(mask,6,-8),2,W)
+                for n in [-4,1,6]:line(off(mask,n,-2),off(mask,n,4),3,K)
+                ball(off(mask,-sign*10,-2),3,3,gold)
             else:
-                rim=G if ranger or mage or holy else red[3] if rogue else violet[1]
-                dot(mask,8,8,rim);dot(off(mask,0,1),7,7,K)
-                face=off(mask,dx,2)
-                dot(face,5,5,flesh)
-                for n in [-1,1]:
-                    if dy<.12 and n<0:continue
-                    dot(off(face,dx+n*dy*3,0),1,0 if death or hurt or idle and i==11 else 2,K)
-                line(off(face,-5,-3),off(face,1,-5),3,K)
-                if moon:
-                    ribbon(off(head,-sign*9,4),off(head,0,2),off(head,sign*6,-6),4,violet)
-                    dot(off(head,-sign*8,5),2,2,G)
-            if not knight and not death and not hurt and not (idle and i==11):
+                rim=G if ranger or mage or holy else red[3] if rogue else violet[2]
+                def arch(pos,color):
+                    shape(pos,[(-10,4),(-8,-3),(-2,-9),(3,-9),(9,-3),(10,5),(5,9),(-6,9)],color)
+                arch(mask,rim)
+                face=off(mask,dx,3)
+                arch(face,K)
+                skin=off(face,dx,1)
+                dot(skin,7,5,flesh)
+                line(off(skin,-7,-4),off(skin,6,-4),3,K)
                 for n in (-1,1):
                     if dy<.12 and n<0:continue
-                    eye=off(face,dx+n*dy*3,0)
-                    pen.point(off(eye,0,1),M if mage or moon else gold[2])
-                    pen.point(off(eye,0,-1),W)
-                if dy>.5:
-                    line(off(face,-1,3),off(face,1,3),1,'#ac5653')
-                    for n in (-1,1):pen.point(off(face,n*4,2),'#f49873')
-            if holy:line(off(mask,0,-7),off(mask,0,-10),2,G)
+                    eye=off(skin,dx+n*dy*4,0)
+                    if death or hurt or idle and i==11:
+                        line(off(eye,-1,0),off(eye,1,0),1,K)
+                    else:dot(eye,1,3,K)
+                if moon:
+                    ribbon(off(head,-sign*10,6),off(head,0,2),off(head,sign*6,-6),6,violet)
+                    ball(off(head,-sign*10,7),3,3,gold)
+        if moon:
+            line(off(head,-10,-6),off(head,-3,-10),2,violet[3])
         if mage or rogue:
             if dy<=0:scarf()
             dot(body(0,1,29),9,3,red[1]);dot(body(0,2,30),8,2,red[2])
@@ -322,33 +324,13 @@ def pose(kind,action,i,count,direction,texture):
             dot(off(p,0,2),1,1,G)
         # Raised seams and fittings follow the same head and belt sockets as the rig.
         accent={'warrior':'#72e7ff','paladin':'#fff2a5','mage':'#7bffea','archer':'#cbff76','assassin':'#ff6f72','summoner':'#e18eff'}[kind]
-        if metal:
-            for k in (-1,1):
-                p=off(head,k*9,-5)
-                line(off(p,-k*4,-4),off(p,k,1),2,steel[1])
-                line(off(p,-k*4,-5),off(p,k,0),1,steel[3])
-                dot(off(p,0,2),1,1,gold[1]);pen.point(off(p,0,1),W)
-            if knight:
-                shape(head,[(-3,-11),(0,-14),(3,-11),(0,-5)],G)
-                dot(off(head,0,-10),1,2,accent)
-            else:
-                for side in (-1,1):
-                    line(off(head,side*4,-8),off(head,side*9,-11),1,W)
-        else:
-            edge=violet if moon else cloth
-            for n in (-1,1):
-                line(off(head,n*10,-4),off(head,n*6,-9),1,edge[3])
-                line(off(head,n*6,-9),off(head,n*2,-10),1,edge[2])
-            clasp=off(head,-sign*9,-4)
-            if ranger:
-                for j in range(3):
-                    tip=off(clasp,-sign*(4+j*2),-9+j*4+wind)
-                    rod(clasp,tip,2,green[3]);line(clasp,tip,1,'#e2ec87')
-            if rogue:
-                for j in range(3):line(off(clasp,j*2,-3),off(clasp,j*2-2,0),1,G)
-            if moon or mage:
-                star(clasp,4,G);dot(clasp,1,1,accent)
-                for j in range(3):pen.point(off(head,j*3-3,-9+abs(j-1)),W)
+        if mage or rogue:
+            line(body(-7,2,29),body(7,2,30),3,red[3])
+        if holy or knight:
+            for side in (-1,1):
+                shoulder=body(side*10,0,26)
+                ball(shoulder,6,5,steel)
+                line(off(shoulder,-5,3),off(shoulder,5,3),2,G)
         if dy>=0:
             badge=body(0,7,19)
             line(off(badge,-6,-1),off(badge,6,-1),1,leather[3])

@@ -113,7 +113,8 @@ function award(e,source){
  const id=source.attacker?'summoner':source.job||job,p=records[id]
  const boss=e.kind==='boss',xp=boss?45+6*chapter:10+2*chapter
  let msg=jobs[id].name+(p.level===cap?' · 满级':' +'+xp+' XP')
- if(p.level<cap)p.xp+=xp
+ report.kills++
+ if(p.level<cap){report.xp+=xp;p.xp+=xp}
  while(p.level<cap&&p.xp>=xpCost(p.level)){
   p.xp-=xpCost(p.level);p.level++
   if(p.level===cap)p.xp=0
@@ -124,6 +125,7 @@ function award(e,source){
   const item=makeDrop(boss)
   p.bag.push(item)
   lastLoot=qualities[item.tier]+' · '+careers[id][item.slot]
+  report.items.push(jobs[id].name+' · '+lastLoot)
   msg+='　'+lastLoot
   sparkle('pickups/loot-beam',e.x,e.y)
  }

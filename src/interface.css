@@ -1,0 +1,58 @@
+body{background:#070e20;color:#f8e5bf}
+body button,body select,#book .branch,#book .socket,#view,#book .summary{border-radius:0;border:1px solid #ac8554;box-shadow:inset 0 0 0 2px #0b1025,0 2px #070818;background:#18243d;color:#ffe4ae}
+body button:hover:not(:disabled),body button.on,#book button.on{background:#125258;color:#acffea;border-color:#53daca}
+button:focus-visible{outline:3px solid #80ffe2;outline-offset:1px}
+main header,main nav:last-of-type{background:#111b31;border-block:2px solid #b89057;padding:10px;gap:7px}
+#book{--sky:url(data:image/png;base64,@MOON@);width:min(930px,96vw);max-height:94dvh;border-radius:0;border:3px double #eac082;box-shadow:0 0 0 3px #091127,inset 0 0 0 5px #0b1225,inset 0 0 0 6px #387178,0 20px 90px #020619;background:linear-gradient(#0d1632ee,#0c1329fa),var(--sky) center/cover;color:#fce3ad;padding:24px}
+#book::backdrop{background:#040a19e8;backdrop-filter:blur(7px)}
+#book h2,#book h3{color:#ffdc90;text-shadow:0 3px #69363b,0 5px #090d21;font-family:SimSun,serif}
+#book h3{font-size:22px;letter-spacing:2px;margin:10px 0 15px}
+#book h2:before,#book h2:after{content:"✦";font-size:17px;margin:0 12px;color:#66d3bc;vertical-align:middle}
+#book button.primary{color:#291824;background:linear-gradient(#ffeab1,#e7ad59);border-color:#fff0b6}
+#book[data-screen=home]{background:linear-gradient(90deg,#060b21df,#07112b99 33%,transparent 67%),var(--sky) center/100% 100%;image-rendering:pixelated;min-height:min(580px,90vh);padding:56px 51% 42px 0;padding-right:min(48vw,465px)}
+#book[data-screen=home] h2{font-size:clamp(42px,6vw,70px);letter-spacing:10px;margin:12px 0}
+#book[data-screen=home] h2:before,#book[data-screen=home] h2:after{display:none}
+.subtitle{letter-spacing:7px;font: bold 19px serif;color:#fff2cd}
+#book[data-screen=home] p{color:#bde8df;text-shadow:1px 2px #000;margin:22px auto;font-size:14px}
+#book[data-screen=home] button{width:min(258px,86%);margin:3px auto;display:block;padding:9px;letter-spacing:4px}
+#book .poses button{padding:7px 12px;margin:2px}
+#book .poses{margin-bottom:10px}
+.picks{display:grid;grid-template-columns:repeat(6,1fr)}
+#book .picks button{padding:4px 0 10px;margin:3px;font-size:13px}
+.portrait,.relic{width:100%;max-width:224px;aspect-ratio:1;margin:auto;background:url(data:image/png;base64,@PARTY@) no-repeat 0 0/600% 100%;image-rendering:pixelated}
+.relic{width:34px;background-image:url(data:image/png;base64,@RELICS@);background-size:1600% 100%;flex:none}
+.profile,.atlas{display:grid;grid-template-columns:2fr 3fr;align-items:center;background:radial-gradient(ellipse at 22% 65%,#254659,#10192ee6 60%);border:1px solid #806a48;margin:16px 0;padding:15px}
+.profile>div:first-child{position:relative}
+.profile>div+div{text-align:left;padding:0 5%}
+#book .profile p{font-size:14px;border-top:1px solid #34455d;padding-top:9px}
+#model{position:absolute;width:40%;right:-6%;bottom:-10%;outline:none;cursor:default}
+#book progress{width:100%;accent-color:#58dcca}
+.atlas{grid-template-columns:3fr 1fr;gap:12px}
+.route{position:relative;aspect-ratio:360/222;background:url(data:image/png;base64,@WORLD@) center/100%;image-rendering:pixelated}
+.route svg{width:100%;height:100%;position:absolute;inset:0}
+#book .route button{position:absolute;transform:translate(-50%,-50%);padding:0;margin:0;width:clamp(26px,4vw,38px);aspect-ratio:1;border-radius:50%;font: bold 14px monospace}
+#book .route .won{background:#347971}
+#book .route .here{background:#ffc677;color:#211524}
+#book .route .on{outline:2px solid #fff4c3;outline-offset:3px}
+#book #workshop .branch button{background:#17263e;padding:10px 3px;color:#ffe1ad}
+#book #workshop .branch button.on{background:#16424a;color:#aef9db}
+#book .branch{border:0;box-shadow:none;background:none;color:#edbb63}
+#book .loot>div:nth-child(2){flex:1}
+#book .loot{padding:5px 10px;background:#101d32}
+#book .loot:hover{background:#1e3045}
+#book .summary{color:#9ddccc;padding:7px}
+@media(max-width:700px){
+#book{padding:16px 11px}
+#book[data-screen=home]{padding:52px 8px 30px;background-position:63% center;background-size:cover}
+#book[data-screen=home] h2{font-size:50px}
+.picks{grid-template-columns:repeat(3,1fr)}
+.picks .portrait{max-width:76px}
+.atlas,.profile{grid-template-columns:1fr;padding:6px}
+.profile>div:first-child{width:150px;margin:auto}
+#book h2{font-size:23px}
+#book h3{font-size:18px}
+#book #workshop button{padding:8px 6px}
+#book .loot{font-size:12px;padding:4px}
+#book .atlas section{margin:0}
+#book .lord i{width:92px;height:92px}
+}

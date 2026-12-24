@@ -312,6 +312,7 @@ function actor(x,y,max,size,speed,kind="mage"){
 }
 function start(){
  resetFeedback();resetCombat()
+ report={kills:0,xp:0,items:[]}
  t=0;next=.55;ready=0;over=null;paused=false
  hero=actor(98,152,maxHealth(),40,0,job)
  updateLevel();place(hero);arrows=[];visuals=[];swingFX=[];allies=[];orbs=[];ward=0;empowered=0

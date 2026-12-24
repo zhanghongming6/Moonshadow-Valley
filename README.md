@@ -1,6 +1,6 @@
 # 月影谷 · 十二月印
 
-单人俯视角像素动作游戏 · v0.7 · 中文桌面浏览器
+单人俯视角像素动作游戏 · v0.8 · 中文桌面浏览器
 
 [下载单文件游戏](https://raw.githubusercontent.com/zhanghongming6/Moonshadow-Valley/main/index.html)（右键另存为 index.html，双击打开） · [游戏开发文档](docs/design.md) · [60 种怪物图集](art/monsters.png)
 
@@ -9,6 +9,15 @@
 点击「踏入山谷」即可观看召唤师自动战斗。按 WASD 接管移动，按 1、2、3 施法。清场后挑战守印者，选择祝福进入下一关。图鉴和特效库打开时战斗暂停。
 
 ![关卡入口](docs/start.jpg)
+
+## v0.8 · 月下启程
+
+![主菜单](docs/home.jpg)
+![六位旅者](docs/choose.jpg)
+
+职业选择可预览五组八方向动作，确认后切换出战职业。世界地图可查看十二关守印者与普通怪物。战斗中从主菜单返回会保留现场，按 B 管理职业成长。
+
+[世界地图](docs/world.jpg) · [角色属性](docs/stats.jpg) · [装备背包](docs/inventory.jpg) · [技能树](docs/tree.jpg) · [关卡结算](docs/result.jpg)
 
 ## v0.7 · 六份独立的职业成长
 
@@ -43,7 +52,7 @@
 
 六职业和 60 种怪物重新生成了战斗图集。打开怪物图鉴可对照原画查看五种动作。场景增加随风起伏的植被、桥灯、晶体光晕、投影、雨雪和飘叶。底部「天气」独立开关粒子，「减少动态与顿帧」同时静止环境动画。
 
-![六职业正背面](docs/heroes.png)
+![六职业八方向](docs/heroes.png)
 
 按 [awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/2edd54a2af7234030770e862b155057df79988be) 的 Level Design、Shader Programming 与 Web Game Playtest 方法，在可达性检查后布置装饰，用统一场景坐标计算光影，并在离线浏览器验收。
 
@@ -80,6 +89,7 @@ python tests/frames.py
 python build.py
 node tests/scenery.cjs
 node tests/skills.cjs
+node tests/interface.cjs
 node tests/progression.cjs
 node tests/tactics.cjs
 node tests/combat.cjs
