@@ -124,6 +124,24 @@ function warnings(){
    ring(0,0,size,'#ffa772','#ff425441');ring(0,0,size*Math.min(1,(t-e.attack)/p.windup),'#fff39d')
   }
   c.restore()
-  textAt(p.name,Math.max(30,Math.min(W-30,e.x)),Math.max(10,e.y-e.size-15),'#ffe7ae',9)
+ }
+}
+function drawWindups(){
+ const slots=[]
+ for(const e of enemies){
+  const p=e.pending
+  if(!p)continue
+  const x=Math.max(26,Math.min(W-26,e.x))
+  let y=Math.max(12,e.y-e.size-29)
+  while(slots.some(([a,b])=>Math.abs(a-x)<54&&Math.abs(b-y)<18))y-=18
+  if(y<12){
+   y=12
+   while(slots.some(([a,b])=>Math.abs(a-x)<54&&Math.abs(b-y)<18))y+=18
+  }
+  slots.push([x,y])
+  box(x-25,y-10,50,16,'#191329ea')
+  textAt(p.name,x,y,'#ffe7ae',9)
+  box(x-23,y+2,46,2,'#683436')
+  box(x-23,y+2,Math.ceil(46*Math.min(1,(t-e.attack)/p.windup)),2,'#ffb556')
  }
 }

@@ -307,6 +307,7 @@ function actor(x,y,max,size,speed,kind="mage"){
  return {kind,x,y,dx:speed?-1:1,dy:0,max,hp:max,size,speed,dir:speed?4:0,travel:0,walk:false,hurt:-5,death:-5,attack:-5,cool:0,slow:0}
 }
 function start(){
+ resetFeedback()
  t=0;next=3.2;ready=0;over=null;step=0;paused=false
  hero=actor(98,152,150+growth.life*25,40,0,job)
  place(hero);arrows=[];visuals=[];swingFX=[];allies=[];orbs=[];ward=0;empowered=0
@@ -341,8 +342,9 @@ function damage(e,n,source){
  if(e!==hero)n=Math.round(n*(1+growth.power*.12))
  if(!e.hp)return
  if(e===hero&&t<ward){n=Math.round(n*.4);sparkle('impacts/shield-block',e.x,e.y)}
+ const interrupt=!!e.pending&&n<e.hp
  e.hp=Math.max(0,e.hp-n);e.hurt=t;e.attack=-5;moveBy(e,source.dx*7,source.dy*7);e.pending=false
- labels.push({x:e.x,y:e.y-(e===hero?65:e.size+9),n,time:t,enemy:e!==hero})
+ impact(e,n,interrupt)
  if(e===hero){swingFX=[];shots=shots.filter(p=>p.when<=t)}
  if(!e.hp){e.death=t;sparkle('spawn/soul-rise',e.x,e.y)}
 }
@@ -547,9 +549,15 @@ function paint(){
  for(const p of shots)p.fx?.draw(frame)
  for(const v of visuals)v.item.draw(frame)
  const img=c.getImageData(0,0,W,H)
- FX.composite(frame,img.data,new Uint32Array(img.data.buffer));c.putImageData(img,0,0)
+ const base=dim.checked?img.data.slice():null
+ FX.composite(frame,img.data,new Uint32Array(img.data.buffer))
+ if(base)for(let i=0;i<img.data.length;i+=4){
+  for(let j=i;j<i+3;j++)img.data[j]=base[j]+(img.data[j]-base[j])*.35
+ }
+ c.putImageData(img,0,0)
  if(!over)enemyEffects()
- for(const l of labels)if(t-l.time<.75)textAt((l.heal?'+':'-')+l.n,l.x,l.y-25*(t-l.time),l.heal?'#89ffbf':l.enemy?'#ffe584':'#ff7586',12)
+ drawLabels()
+ if(!over)drawWindups()
 
  $('health').textContent='生命 '+hero.hp+' / '+hero.max+'　 ·　敌 '+enemies.filter(e=>e.hp).length+'　友 '+allies.length
 }
@@ -557,11 +565,11 @@ let last=0
 function loop(ms){
  const dt=Math.min(.05,(ms-last)/1000)
  if(library.open)tickPreview(dt)
- else if(!paused&&!book.open){update(dt);paint()}
+ else if(!paused&&!book.open){tickCombat(dt);paint()}
  last=ms;requestAnimationFrame(loop)
 }
 function auto(on){automatic=on;$('auto').classList.toggle('on',on);$('auto').textContent=on?'● 自动战斗':'○ 自动战斗'}
-function manual(i,a,b){if(paused)return;auto(false);if(over)return;cast(i,a,b)}
+function manual(i,a,b){if(paused)return;auto(false);if(over)return;if(stopLeft>0){queuedCast={job,args:[i,a,b]};return}cast(i,a,b)}
 buttons.forEach((el,i)=>el.onclick=()=>manual(i))
 $('auto').onclick=()=>{auto(!automatic);next=t}
 $('pause').onclick=()=>{$('pause').textContent=(paused=!paused)?'▶ 继续':'Ⅱ 暂停'}

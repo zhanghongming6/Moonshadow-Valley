@@ -80,7 +80,7 @@ function gallery(page,back=()=>book.close()){
 }
 function settle(){
  if(over.win&&enemies[0].kind!=='boss'){
-  over=null;enemies=wave(true);bolts=[];shots=[];arrows=[]
+  resetFeedback();over=null;enemies=wave(true);bolts=[];shots=[];arrows=[]
   hero.hp=Math.min(hero.max,hero.hp+35);return
  }
  function replay(){book.close();enter()}

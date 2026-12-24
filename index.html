@@ -19,11 +19,14 @@
 #book .lord i{width:124px;height:124px}
 #book .lord{color:#ffdc8f}
 #book section{display:flex;justify-content:center;align-items:end;flex-wrap:wrap;margin:16px auto}
+#feel{display:flex;flex-wrap:wrap;align-items:center;gap:14px;color:#b0bddb;font-size:12px;margin-top:12px}
+#feel label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#feel input{accent-color:#78efd0}#strength{min-width:38px;margin:0}
 </style><dialog id="book"></dialog><main><header><div><b>◆ MOONSHADOW VALLEY</b><h1>月影谷 <small>十二月印</small></h1></div><span id="health" style="color:#98ffe0;font-size:14px"></span><button id="retry">重新挑战</button><button id="map">怪物图鉴</button><button id="pause">Ⅱ 暂停</button></header>
 <nav id="jobs"><button data-job="warrior">⚔ 战士 J</button><button data-job="mage">✦ 法师 K</button><button data-job="archer">➶ 弓箭手 L</button><button data-job="assassin">刺客 U</button><button data-job="summoner">召唤师 I</button><button data-job="paladin">圣骑士 O</button><button id="catalog">✧ 特效库 · 244</button></nav>
 <canvas width="480"  height="288" id="view"></canvas>
 <nav><button class="spell"><i style="--c:#76ddff">❄</i>1 冰霜新星</button><button class="spell"><i style="--c:#ff9266">✹</i>2 烈焰爆破</button><button class="spell"><i style="--c:#ffe988">ϟ</i>3 雷击</button><small id="hint"></small><output id="timer"></output><span></span><button id="auto" class="on">● 自动战斗</button></nav>
-<footer id="chapter"></footer><footer>WASD 移动　·　1 / 2 / 3 施法　·　点击瞄准　·　蓝环为友军，金环为强化<span>PixelForge　×　PixelArt　×　PixelFX</span></footer></main>
+<footer id="chapter"></footer><footer>WASD 移动　·　1 / 2 / 3 施法　·　点击瞄准　·　蓝环为友军，金环为强化<span>PixelForge　×　PixelArt　×　PixelFX</span></footer><div id="feel"><label>震动强度 <input id="shake" type="range" min="0" max="100" value="60" step="5"><output id="strength"></output></label><label><input type="checkbox" id="calm">减少动态与顿帧</label><label><input type="checkbox" id="dim">弱化技能闪光</label></div></main>
 <dialog id="library"><header><b>PIXELFX / 244</b><button id="close">返回战斗 ×</button></header>
 <nav><select id="group" aria-label="分类"></select><select id="effect" aria-label="特效"></select><button id="forward">下一个 →</button></nav>
 <canvas id="stage"></canvas><div id="stats"></div><p>仅叠加视觉效果，保留原技能命中与伤害。部分全屏或角色特效以原始尺寸播放。</p>
@@ -1043,6 +1046,62 @@ function drawTree(o){
  landmark(o.x,o.y,o.type);c.restore()
 }
 
+// Screen feedback advances in real time, separate from combat time.
+const shake=$('shake'), calm=$('calm'), dim=$('dim')
+calm.checked=dim.checked=matchMedia('(prefers-reduced-motion: reduce)').matches
+try{
+ const prefs=JSON.parse(localStorage.getItem('moonshadow-feel'))
+ if(prefs){shake.value=prefs.shake;calm.checked=prefs.calm;dim.checked=prefs.dim}
+}catch{}
+let trauma=0,stopLeft=0,queuedCast=null
+function resetFeedback(){
+ trauma=stopLeft=0;queuedCast=null;v.style.transform=''
+}
+function saveFeedback(){
+ $('strength').textContent=shake.value+'%'
+ shake.disabled=calm.checked
+ if(calm.checked||!+shake.value){trauma=0;v.style.transform=''}
+ if(calm.checked)stopLeft=0
+ try{localStorage.setItem('moonshadow-feel',JSON.stringify({shake:shake.value,calm:calm.checked,dim:dim.checked}))}catch{}
+}
+for(const input of [shake,calm,dim])input.oninput=saveFeedback
+saveFeedback()
+function impact(e,n,interrupt){
+ const large=!e.hp&&(e.kind==='boss'||e===hero)
+ const heavy=large||n>=40||interrupt||e===hero
+ if(!calm.checked&&heavy){
+  stopLeft=Math.max(stopLeft,large?.105:.042)
+  trauma=Math.max(trauma,large?.94:.48)
+ }
+ labels.push({x:e.x,y:e.y-(e===hero?65:e.size+9),n,time:t,enemy:e!==hero,interrupt,heavy})
+}
+function tickCombat(dt){
+ const held=Math.min(dt,stopLeft)
+ stopLeft-=held
+ trauma=Math.max(0,trauma-dt*3.6)
+ const amplitude=trauma**2*shake.value*.065
+ v.style.transform=amplitude?'translate('+Math.round(amplitude*Math.sin(trauma*39))+'px,'+Math.round(amplitude*Math.cos(trauma*54))+'px)':''
+ if(dt<=held)return
+ if(queuedCast){
+  const cmd=queuedCast;queuedCast=null
+  if(cmd.job===job)cast(...cmd.args)
+ }
+ update(dt-held)
+}
+function drawLabels(){
+ for(const l of labels){
+  const age=(t-l.time)/.75
+  if(age>=1)continue
+  const x=Math.max(18,Math.min(W-18,l.x))
+  const y=Math.max(l.interrupt?27:14,l.y-(calm.checked?0:24*(1-(1-age)**3)))
+  const pop=calm.checked?0:Math.round(Math.max(0,1-age*4)**2*5)
+  c.save();c.globalAlpha=Math.min(1,(1-age)*4)
+  if(l.interrupt)textAt('打断',x,y-15,'#8effe3',10)
+  textAt((l.heal?'+':'-')+l.n,x,y,l.heal?'#89ffbf':l.enemy?'#ffe584':'#ff7586',(l.heavy?14:11)+pop)
+  c.restore()
+ }
+}
+
 function inspectMonster(id,back){
  const skill=enemySkills[id]
  const kind=id===7?'beast':id===16?'eye':id===52?'boss':null
@@ -1199,7 +1258,25 @@ function warnings(){
    ring(0,0,size,'#ffa772','#ff425441');ring(0,0,size*Math.min(1,(t-e.attack)/p.windup),'#fff39d')
   }
   c.restore()
-  textAt(p.name,Math.max(30,Math.min(W-30,e.x)),Math.max(10,e.y-e.size-15),'#ffe7ae',9)
+ }
+}
+function drawWindups(){
+ const slots=[]
+ for(const e of enemies){
+  const p=e.pending
+  if(!p)continue
+  const x=Math.max(26,Math.min(W-26,e.x))
+  let y=Math.max(12,e.y-e.size-29)
+  while(slots.some(([a,b])=>Math.abs(a-x)<54&&Math.abs(b-y)<18))y-=18
+  if(y<12){
+   y=12
+   while(slots.some(([a,b])=>Math.abs(a-x)<54&&Math.abs(b-y)<18))y+=18
+  }
+  slots.push([x,y])
+  box(x-25,y-10,50,16,'#191329ea')
+  textAt(p.name,x,y,'#ffe7ae',9)
+  box(x-23,y+2,46,2,'#683436')
+  box(x-23,y+2,Math.ceil(46*Math.min(1,(t-e.attack)/p.windup)),2,'#ffb556')
  }
 }
 
@@ -1285,7 +1362,7 @@ function gallery(page,back=()=>book.close()){
 }
 function settle(){
  if(over.win&&enemies[0].kind!=='boss'){
-  over=null;enemies=wave(true);bolts=[];shots=[];arrows=[]
+  resetFeedback();over=null;enemies=wave(true);bolts=[];shots=[];arrows=[]
   hero.hp=Math.min(hero.max,hero.hp+35);return
  }
  function replay(){book.close();enter()}
@@ -1944,6 +2021,7 @@ function actor(x,y,max,size,speed,kind="mage"){
  return {kind,x,y,dx:speed?-1:1,dy:0,max,hp:max,size,speed,dir:speed?4:0,travel:0,walk:false,hurt:-5,death:-5,attack:-5,cool:0,slow:0}
 }
 function start(){
+ resetFeedback()
  t=0;next=3.2;ready=0;over=null;step=0;paused=false
  hero=actor(98,152,150+growth.life*25,40,0,job)
  place(hero);arrows=[];visuals=[];swingFX=[];allies=[];orbs=[];ward=0;empowered=0
@@ -1978,8 +2056,9 @@ function damage(e,n,source){
  if(e!==hero)n=Math.round(n*(1+growth.power*.12))
  if(!e.hp)return
  if(e===hero&&t<ward){n=Math.round(n*.4);sparkle('impacts/shield-block',e.x,e.y)}
+ const interrupt=!!e.pending&&n<e.hp
  e.hp=Math.max(0,e.hp-n);e.hurt=t;e.attack=-5;moveBy(e,source.dx*7,source.dy*7);e.pending=false
- labels.push({x:e.x,y:e.y-(e===hero?65:e.size+9),n,time:t,enemy:e!==hero})
+ impact(e,n,interrupt)
  if(e===hero){swingFX=[];shots=shots.filter(p=>p.when<=t)}
  if(!e.hp){e.death=t;sparkle('spawn/soul-rise',e.x,e.y)}
 }
@@ -2184,9 +2263,15 @@ function paint(){
  for(const p of shots)p.fx?.draw(frame)
  for(const v of visuals)v.item.draw(frame)
  const img=c.getImageData(0,0,W,H)
- FX.composite(frame,img.data,new Uint32Array(img.data.buffer));c.putImageData(img,0,0)
+ const base=dim.checked?img.data.slice():null
+ FX.composite(frame,img.data,new Uint32Array(img.data.buffer))
+ if(base)for(let i=0;i<img.data.length;i+=4){
+  for(let j=i;j<i+3;j++)img.data[j]=base[j]+(img.data[j]-base[j])*.35
+ }
+ c.putImageData(img,0,0)
  if(!over)enemyEffects()
- for(const l of labels)if(t-l.time<.75)textAt((l.heal?'+':'-')+l.n,l.x,l.y-25*(t-l.time),l.heal?'#89ffbf':l.enemy?'#ffe584':'#ff7586',12)
+ drawLabels()
+ if(!over)drawWindups()
 
  $('health').textContent='生命 '+hero.hp+' / '+hero.max+'　 ·　敌 '+enemies.filter(e=>e.hp).length+'　友 '+allies.length
 }
@@ -2194,11 +2279,11 @@ let last=0
 function loop(ms){
  const dt=Math.min(.05,(ms-last)/1000)
  if(library.open)tickPreview(dt)
- else if(!paused&&!book.open){update(dt);paint()}
+ else if(!paused&&!book.open){tickCombat(dt);paint()}
  last=ms;requestAnimationFrame(loop)
 }
 function auto(on){automatic=on;$('auto').classList.toggle('on',on);$('auto').textContent=on?'● 自动战斗':'○ 自动战斗'}
-function manual(i,a,b){if(paused)return;auto(false);if(over)return;cast(i,a,b)}
+function manual(i,a,b){if(paused)return;auto(false);if(over)return;if(stopLeft>0){queuedCast={job,args:[i,a,b]};return}cast(i,a,b)}
 buttons.forEach((el,i)=>el.onclick=()=>manual(i))
 $('auto').onclick=()=>{auto(!automatic);next=t}
 $('pause').onclick=()=>{$('pause').textContent=(paused=!paused)?'▶ 继续':'Ⅱ 暂停'}

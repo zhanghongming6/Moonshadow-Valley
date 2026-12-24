@@ -1,6 +1,6 @@
 # 月影谷 · 十二月印
 
-单人俯视角像素动作游戏 · v0.2 · 中文桌面浏览器
+单人俯视角像素动作游戏 · v0.3 · 中文桌面浏览器
 
 [下载单文件游戏](https://raw.githubusercontent.com/zhanghongming6/Moonshadow-Valley/main/index.html)（右键另存为 index.html，双击打开） · [游戏开发文档](docs/design.md) · [60 种怪物图集](art/monsters.png)
 
@@ -10,7 +10,11 @@
 
 ![关卡入口](docs/start.jpg)
 
-## v0.2 · 怪物与场景
+## v0.3 · 战斗反馈
+
+采用 awesome-gamedev-agent-skills 的 Game Feel 分级反馈。蓄力进度、打断提示和伤害数字随战斗事件显示。画面下方可调整震动、减少动态与顿帧、弱化技能闪光，偏好保存在浏览器。弱化选项仅降低战斗中 PixelFX 的混合强度，图鉴、特效预览和帧内高光仍保留。
+
+## 怪物与场景
 
 打开怪物图鉴，点选生灵即可同时预览八方向与五类动作。每种敌人有专属招式、伤害、前摇和 PixelFX 效果。战场预警提供走位提示。
 
